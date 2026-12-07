@@ -734,12 +734,39 @@ namespace DAABLike
                 return parameters;
             }
 
+            // 接続文字列が同じでもプロバイダーが異なればパラメーターの型が異なるため、プロバイダーの型もキーに含める。
+            private readonly struct CacheKey(DbCommand command, Database database) : IEquatable<CacheKey>
+            {
+                private readonly Type _providerType = database._dbProviderFactory.GetType();
+                private readonly string _connectionString = database._connectionString;
+                private readonly string _commandText = command.CommandText;
+
+                public bool Equals(CacheKey other)
+                    => _providerType == other._providerType
+                    && _connectionString == other._connectionString
+                    && _commandText == other._commandText;
+
+                public override bool Equals(object? obj) => obj is CacheKey other && Equals(other);
+
+                [System.Diagnostics.CodeAnalysis.SuppressMessage("Style", "IDE0070", Justification = "System.HashCode is not available on net35/net45.")]
+                public override int GetHashCode()
+                {
+                    unchecked
+                    {
+                        int hash = _providerType.GetHashCode();
+                        hash = (hash * 397) ^ _connectionString.GetHashCode();
+                        hash = (hash * 397) ^ _commandText.GetHashCode();
+                        return hash;
+                    }
+                }
+            }
+
 #if !NET35
-            private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, DbParameter[]> _cache = new();
+            private static readonly System.Collections.Concurrent.ConcurrentDictionary<CacheKey, DbParameter[]> _cache = new();
 
             public static void DiscoverParametersWithCache(DbCommand command, Database database)
             {
-                string key = database.ConnectionString + ":" + command.CommandText;
+                var key = new CacheKey(command, database);
 
                 bool discovered = false;
                 var cachedParameters = _cache.GetOrAdd(key, k =>
@@ -755,12 +782,12 @@ namespace DAABLike
 
             public static void Clear() => _cache.Clear();
 #else
-            private static readonly Dictionary<string, DbParameter[]> _cache = new();
+            private static readonly Dictionary<CacheKey, DbParameter[]> _cache = new();
             private static readonly ReaderWriterLockSlim _lock = new();
 
             public static void DiscoverParametersWithCache(DbCommand command, Database database)
             {
-                string key = database.ConnectionString + ":" + command.CommandText;
+                var key = new CacheKey(command, database);
 
                 DbParameter[]? cachedParameters;
 

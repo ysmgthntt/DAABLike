@@ -60,5 +60,29 @@ namespace DAABLike.Tests
 
             await Task.WhenAll(tasks);
         }
+
+        [Fact]
+        public void ParameterCacheSeparatedByProvider()
+        {
+            // Cache the parameters with SqlClientFactory.
+            var sqlClientDb = new Database(ConnectionString, SqlClientFactory.Instance);
+            sqlClientDb.GetStoredProcCommand("GetTestData", 1).Dispose();
+
+            // Same connection string, different provider: the parameters must be discovered again.
+            var factory = new ConnectionRecordingFactory();
+            var db = new Database(ConnectionString, factory);
+            using (var command = db.GetStoredProcCommand("GetTestData", 1))
+            {
+                Assert.Equal(1, factory.CreatedConnectionCount);
+                Assert.Equal("@Id", command.Parameters[1].ParameterName);
+            }
+
+            // Second call with the same provider: the cached parameters are used.
+            using (var command = db.GetStoredProcCommand("GetTestData", 1))
+            {
+                Assert.Equal(1, factory.CreatedConnectionCount);
+                Assert.Equal("@Id", command.Parameters[1].ParameterName);
+            }
+        }
     }
 }
