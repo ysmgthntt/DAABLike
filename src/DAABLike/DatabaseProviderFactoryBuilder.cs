@@ -66,6 +66,6 @@ namespace DAABLike
         /// </summary>
         /// <returns>A database provider factory configured with the registered database configurations.</returns>
         public DatabaseProviderFactory Build()
-            => new DatabaseProviderFactory("", _databaseRegistrations);
+            => new DatabaseProviderFactory("", new Dictionary<string, DatabaseRegistration>(_databaseRegistrations));
     }
 }

@@ -56,6 +56,25 @@ namespace DAABLike.Tests
         }
 
         [Fact]
+        public void RegisterAfterBuild()
+        {
+            var builder = new DatabaseProviderFactoryBuilder();
+            var factory1 = builder
+                .Register("Named1", "Named1Connection", SqlClientFactory.Instance)
+                .Build();
+
+            // Registrations after Build() do not affect the factory already built.
+            var factory2 = builder
+                .Register("Named2", "Named2Connection", SqlClientFactory.Instance)
+                .Build();
+
+            Assert.Equal("Named1Connection", factory1.Create("Named1").ConnectionString);
+            Assert.Throws<KeyNotFoundException>(() => factory1.Create("Named2"));
+            Assert.Equal("Named1Connection", factory2.Create("Named1").ConnectionString);
+            Assert.Equal("Named2Connection", factory2.Create("Named2").ConnectionString);
+        }
+
+        [Fact]
         public void RegisterException()
         {
             var builder = new DatabaseProviderFactoryBuilder();
