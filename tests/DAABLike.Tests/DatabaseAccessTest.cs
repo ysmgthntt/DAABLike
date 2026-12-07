@@ -116,6 +116,7 @@ namespace DAABLike.Tests
             using var command = db.GetStoredProcCommandWithSourceColumns("GetTestTableData", "SourceColumn1", "SourceColumn2");
             Assert.Equal("GetTestTableData", command.CommandText);
             Assert.Equal(CommandType.StoredProcedure, command.CommandType);
+            Assert.Null(command.Connection);
 
             AssertGetTestTableDataParameters(command);
             var param = command.Parameters[1];
@@ -131,6 +132,9 @@ namespace DAABLike.Tests
             Assert.Throws<ArgumentNullException>("storedProcedureName", () => db.GetStoredProcCommandWithSourceColumns(null!));
             Assert.Throws<ArgumentException>("storedProcedureName", () => db.GetStoredProcCommandWithSourceColumns(""));
             Assert.Throws<ArgumentNullException>("sourceColumns", () => db.GetStoredProcCommandWithSourceColumns("test", (string[])null!));
+            // GetTestTableData has two input parameters.
+            Assert.Throws<InvalidOperationException>(() => db.GetStoredProcCommandWithSourceColumns("GetTestTableData", "SourceColumn1"));
+            Assert.Throws<InvalidOperationException>(() => db.GetStoredProcCommandWithSourceColumns("GetTestTableData", "SourceColumn1", "SourceColumn2", "SourceColumn3"));
         }
 
         /// <summary>

@@ -734,25 +734,31 @@ namespace DAABLike
             ArgumentNullException.ThrowIfNull(sourceColumns);
 
             var command = GetStoredProcCommand(storedProcedureName);
-
-            // ?
-            using (var connection = CreateConnection())
+            try
             {
-                command.Connection = connection;
                 DiscoverParameters(command);
-            }
 
-            int i = 0;
-            foreach (DbParameter param in command.Parameters)
-            {
-                if (param.Direction is ParameterDirection.Input or ParameterDirection.InputOutput)
+                int i = 0;
+                foreach (DbParameter param in command.Parameters)
                 {
-                    param.SourceColumn = sourceColumns[i];
-                    i++;
+                    if (param.Direction is ParameterDirection.Input or ParameterDirection.InputOutput)
+                    {
+                        // 数が合わない場合はループ後に例外とするため、ここでは範囲内だけ設定する。
+                        if (i < sourceColumns.Length)
+                            param.SourceColumn = sourceColumns[i];
+                        i++;
+                    }
                 }
-            }
+                if (i != sourceColumns.Length)
+                    throw new InvalidOperationException("Number of parameters do not match.");
 
-            return command;
+                return command;
+            }
+            catch
+            {
+                command.Dispose();
+                throw;
+            }
         }
 
         #region LoadDataSet
