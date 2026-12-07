@@ -453,6 +453,21 @@ namespace DAABLike.Tests
         }
 
         [Fact]
+        public void ExecuteReaderClosesConnectionOnError()
+        {
+            var factory = new ConnectionRecordingFactory();
+            var db = new Database(ConnectionString, factory);
+            using var otherConnection = new SqlConnection(ConnectionString);
+            otherConnection.Open();
+            using var otherTrans = otherConnection.BeginTransaction();
+            // A transaction of another connection is rejected before the data reader is created.
+            using var command = new SqlCommand("SELECT 1") { Transaction = otherTrans };
+            Assert.Throws<InvalidOperationException>(() => db.ExecuteReader(command));
+            Assert.Equal(1, factory.CreatedConnectionCount);
+            Assert.Equal(ConnectionState.Closed, factory.LastConnection!.State);
+        }
+
+        [Fact]
         public void ExecuteReaderException()
         {
             var db = new Database(ConnectionString, SqlClientFactory.Instance);

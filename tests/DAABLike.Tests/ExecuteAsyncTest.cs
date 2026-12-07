@@ -412,6 +412,21 @@ namespace DAABLike.Tests
         }
 
         [Fact]
+        public async Task ExecuteReaderAsyncClosesConnectionOnError()
+        {
+            var factory = new ConnectionRecordingFactory();
+            var db = new Database(ConnectionString, factory);
+            using var otherConnection = new SqlConnection(ConnectionString);
+            await otherConnection.OpenAsync(TestContext.Current.CancellationToken);
+            using var otherTrans = otherConnection.BeginTransaction();
+            // A transaction of another connection is rejected before the data reader is created.
+            using var command = new SqlCommand("SELECT 1") { Transaction = otherTrans };
+            await Assert.ThrowsAsync<InvalidOperationException>(async () => await db.ExecuteReaderAsync(command, TestContext.Current.CancellationToken));
+            Assert.Equal(1, factory.CreatedConnectionCount);
+            Assert.Equal(ConnectionState.Closed, factory.LastConnection!.State);
+        }
+
+        [Fact]
         public async Task ExecuteReaderAsyncException()
         {
             var db = new Database(ConnectionString, SqlClientFactory.Instance);

@@ -435,8 +435,17 @@ namespace DAABLike
         {
             ArgumentNullException.ThrowIfNull(command);
 
-            command.Connection = OpenConnection();
-            return command.ExecuteReader(CommandBehavior.CloseConnection);
+            var connection = OpenConnection();
+            try
+            {
+                command.Connection = connection;
+                return command.ExecuteReader(CommandBehavior.CloseConnection);
+            }
+            catch
+            {
+                connection.Dispose();
+                throw;
+            }
         }
 
         /// <summary>
@@ -1330,8 +1339,21 @@ namespace DAABLike
         {
             ArgumentNullException.ThrowIfNull(command);
 
-            command.Connection = await OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
-            return await command.ExecuteReaderAsync(CommandBehavior.CloseConnection, cancellationToken).ConfigureAwait(false);
+            var connection = await OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                command.Connection = connection;
+                return await command.ExecuteReaderAsync(CommandBehavior.CloseConnection, cancellationToken).ConfigureAwait(false);
+            }
+            catch
+            {
+#if NETFRAMEWORK
+                connection.Dispose();
+#else
+                await connection.DisposeAsync().ConfigureAwait(false);
+#endif
+                throw;
+            }
         }
 
         /// <summary>

@@ -132,5 +132,25 @@ namespace DAABLike.Tests
             Assert.Throws<ArgumentException>("storedProcedureName", () => db.GetStoredProcCommandWithSourceColumns(""));
             Assert.Throws<ArgumentNullException>("sourceColumns", () => db.GetStoredProcCommandWithSourceColumns("test", (string[])null!));
         }
+
+        /// <summary>
+        /// Delegates to SqlClient and records the last created connection.
+        /// </summary>
+        private sealed class ConnectionRecordingFactory : DbProviderFactory
+        {
+            public int CreatedConnectionCount { get; private set; }
+
+            public DbConnection? LastConnection { get; private set; }
+
+            public override DbConnection CreateConnection()
+            {
+                var connection = new SqlConnection();
+                CreatedConnectionCount++;
+                LastConnection = connection;
+                return connection;
+            }
+
+            public override DbCommand CreateCommand() => new SqlCommand();
+        }
     }
 }
