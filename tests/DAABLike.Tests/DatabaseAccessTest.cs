@@ -141,7 +141,8 @@ namespace DAABLike.Tests
             command.CommandType = CommandType.StoredProcedure;
             Assert.Throws<ArgumentNullException>("command", () => db.AssignParameters(null!, null!));
             Assert.Throws<ArgumentNullException>("parameterValues", () => db.AssignParameters(command, null!));
-            Assert.Throws<InvalidOperationException>(() => db.AssignParameters(command, [1, 2, 3]));
+            var ex = Assert.Throws<InvalidOperationException>(() => db.AssignParameters(command, [1, 2, 3]));
+            Assert.Equal("The number of parameter values (3) does not match the number of stored procedure parameters (2).", ex.Message);
         }
 
         [Fact]
@@ -181,8 +182,10 @@ namespace DAABLike.Tests
             Assert.Throws<ArgumentException>("storedProcedureName", () => db.GetStoredProcCommandWithSourceColumns(""));
             Assert.Throws<ArgumentNullException>("sourceColumns", () => db.GetStoredProcCommandWithSourceColumns("test", (string[])null!));
             // GetTestTableData has two input parameters.
-            Assert.Throws<InvalidOperationException>(() => db.GetStoredProcCommandWithSourceColumns("GetTestTableData", "SourceColumn1"));
-            Assert.Throws<InvalidOperationException>(() => db.GetStoredProcCommandWithSourceColumns("GetTestTableData", "SourceColumn1", "SourceColumn2", "SourceColumn3"));
+            var ex = Assert.Throws<InvalidOperationException>(() => db.GetStoredProcCommandWithSourceColumns("GetTestTableData", "SourceColumn1"));
+            Assert.Equal("The number of source columns (1) does not match the number of input parameters (2).", ex.Message);
+            ex = Assert.Throws<InvalidOperationException>(() => db.GetStoredProcCommandWithSourceColumns("GetTestTableData", "SourceColumn1", "SourceColumn2", "SourceColumn3"));
+            Assert.Equal("The number of source columns (3) does not match the number of input parameters (2).", ex.Message);
         }
 
         /// <summary>

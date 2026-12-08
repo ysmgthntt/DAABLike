@@ -710,8 +710,9 @@ namespace DAABLike
 
             var parameters = command.Parameters;
             int startIndex = (parameters.Count > 0 && parameters[0].Direction == ParameterDirection.ReturnValue) ? 1 : 0;
-            if (parameters.Count - startIndex != parameterValues.Length)
-                throw new InvalidOperationException("Number of parameters do not match.");
+            int parameterCount = parameters.Count - startIndex;
+            if (parameterCount != parameterValues.Length)
+                throw new InvalidOperationException($"The number of parameter values ({parameterValues.Length}) does not match the number of stored procedure parameters ({parameterCount}).");
 
             for (int i = 0; i < parameterValues.Length; i++)
                 parameters[startIndex + i].Value = parameterValues[i] ?? DBNull.Value;
@@ -745,7 +746,7 @@ namespace DAABLike
                     }
                 }
                 if (i != sourceColumns.Length)
-                    throw new InvalidOperationException("Number of parameters do not match.");
+                    throw new InvalidOperationException($"The number of source columns ({sourceColumns.Length}) does not match the number of input parameters ({i}).");
 
                 return command;
             }
