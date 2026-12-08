@@ -99,6 +99,21 @@ namespace DAABLike.Tests
         }
 
         [Fact]
+        public void AssignParametersNullValue()
+        {
+            var db = new Database(ConnectionString, SqlClientFactory.Instance);
+            using var command = new SqlCommand("GetTestTableData");
+            command.CommandType = CommandType.StoredProcedure;
+            db.AssignParameters(command, [1, null]);
+
+            AssertGetTestTableDataParameters(command);
+            var param = command.Parameters[1];
+            Assert.Equal(1, param.Value);
+            param = command.Parameters[2];
+            Assert.Equal(DBNull.Value, param.Value);
+        }
+
+        [Fact]
         public void AssignParametersException()
         {
             var db = new Database(ConnectionString, SqlClientFactory.Instance);

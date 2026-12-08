@@ -289,7 +289,7 @@ namespace DAABLike
         /// <param name="storedProcedureName">The name of the stored procedure to execute.</param>
         /// <param name="parameterValues">The parameter values to assign to the stored procedure, in parameter order.</param>
         /// <returns>A <see cref="System.Data.DataSet"/> containing the query results.</returns>
-        public DataSet ExecuteDataSet(string storedProcedureName, params object[] parameterValues)
+        public DataSet ExecuteDataSet(string storedProcedureName, params object?[] parameterValues)
         {
             using var command = GetStoredProcCommand(storedProcedureName, parameterValues);
             return ExecuteDataSet(command);
@@ -303,7 +303,7 @@ namespace DAABLike
         /// <param name="storedProcedureName">The name of the stored procedure to execute.</param>
         /// <param name="parameterValues">The parameter values to assign to the stored procedure, in parameter order.</param>
         /// <returns>A <see cref="System.Data.DataSet"/> containing the query results.</returns>
-        public DataSet ExecuteDataSet(DbTransaction transaction, string storedProcedureName, params object[] parameterValues)
+        public DataSet ExecuteDataSet(DbTransaction transaction, string storedProcedureName, params object?[] parameterValues)
         {
             using var command = GetStoredProcCommand(storedProcedureName, parameterValues);
             return ExecuteDataSet(command, transaction);
@@ -375,7 +375,7 @@ namespace DAABLike
         /// <param name="storedProcedureName">The name of the stored procedure to execute.</param>
         /// <param name="parameterValues">The parameter values to assign to the stored procedure, in parameter order.</param>
         /// <returns>The number of rows affected.</returns>
-        public int ExecuteNonQuery(string storedProcedureName, params object[] parameterValues)
+        public int ExecuteNonQuery(string storedProcedureName, params object?[] parameterValues)
         {
             using var command = GetStoredProcCommand(storedProcedureName, parameterValues);
             return ExecuteNonQuery(command);
@@ -388,7 +388,7 @@ namespace DAABLike
         /// <param name="storedProcedureName">The name of the stored procedure to execute.</param>
         /// <param name="parameterValues">The parameter values to assign to the stored procedure, in parameter order.</param>
         /// <returns>The number of rows affected.</returns>
-        public int ExecuteNonQuery(DbTransaction transaction, string storedProcedureName, params object[] parameterValues)
+        public int ExecuteNonQuery(DbTransaction transaction, string storedProcedureName, params object?[] parameterValues)
         {
             using var command = GetStoredProcCommand(storedProcedureName, parameterValues);
             return ExecuteNonQuery(command, transaction);
@@ -477,7 +477,7 @@ namespace DAABLike
         /// <param name="storedProcedureName">The name of the stored procedure to execute.</param>
         /// <param name="parameterValues">The values to assign to the stored procedure parameters, in parameter order.</param>
         /// <returns>A data reader containing the query results.</returns>
-        public IDataReader ExecuteReader(string storedProcedureName, params object[] parameterValues)
+        public IDataReader ExecuteReader(string storedProcedureName, params object?[] parameterValues)
         {
             using var command = GetStoredProcCommand(storedProcedureName, parameterValues);
             return ExecuteReader(command);
@@ -494,7 +494,7 @@ namespace DAABLike
         /// <param name="storedProcedureName">The name of the stored procedure to execute.</param>
         /// <param name="parameterValues">The values to assign to the stored procedure parameters, in parameter order.</param>
         /// <returns>A data reader containing the query results.</returns>
-        public IDataReader ExecuteReader(DbTransaction transaction, string storedProcedureName, params object[] parameterValues)
+        public IDataReader ExecuteReader(DbTransaction transaction, string storedProcedureName, params object?[] parameterValues)
         {
             using var command = GetStoredProcCommand(storedProcedureName, parameterValues);
             return ExecuteReader(command, transaction);
@@ -581,7 +581,7 @@ namespace DAABLike
         /// The first column of the first row in the result set, or <see langword="null"/> if the result set is empty.
         /// Returns <see cref="System.DBNull.Value"/> if the value is a database null.
         /// </returns>
-        public object? ExecuteScalar(string storedProcedureName, params object[] parameterValues)
+        public object? ExecuteScalar(string storedProcedureName, params object?[] parameterValues)
         {
             using var command = GetStoredProcCommand(storedProcedureName, parameterValues);
             return ExecuteScalar(command);
@@ -597,7 +597,7 @@ namespace DAABLike
         /// The first column of the first row in the result set, or <see langword="null"/> if the result set is empty.
         /// Returns <see cref="System.DBNull.Value"/> if the value is a database null.
         /// </returns>
-        public object? ExecuteScalar(DbTransaction transaction, string storedProcedureName, params object[] parameterValues)
+        public object? ExecuteScalar(DbTransaction transaction, string storedProcedureName, params object?[] parameterValues)
         {
             using var command = GetStoredProcCommand(storedProcedureName, parameterValues);
             return ExecuteScalar(command, transaction);
@@ -685,7 +685,7 @@ namespace DAABLike
         /// <param name="storedProcedureName">The name of the stored procedure to execute.</param>
         /// <param name="parameterValues">The values to assign to the stored procedure parameters, in parameter order.</param>
         /// <returns>A command configured to execute the specified stored procedure.</returns>
-        public DbCommand GetStoredProcCommand(string storedProcedureName, params object[] parameterValues)
+        public DbCommand GetStoredProcCommand(string storedProcedureName, params object?[] parameterValues)
         {
             ArgumentException.ThrowIfNullOrEmpty(storedProcedureName);
 
@@ -707,7 +707,7 @@ namespace DAABLike
         /// <param name="parameterValues">
         /// The values to assign to the discovered parameters, in parameter order.
         /// </param>
-        public void AssignParameters(DbCommand command, object[] parameterValues)
+        public void AssignParameters(DbCommand command, object?[] parameterValues)
         {
             ArgumentNullException.ThrowIfNull(command);
             ArgumentNullException.ThrowIfNull(parameterValues);
@@ -825,7 +825,7 @@ namespace DAABLike
         /// <param name="dataSet">The data set into which the results are loaded.</param>
         /// <param name="tableNames">The names of the tables into which the results are loaded, in result set order.</param>
         /// <param name="parameterValues">The values to assign to the stored procedure parameters, in parameter order.</param>
-        public void LoadDataSet(string storedProcedureName, DataSet dataSet, string[] tableNames, params object[] parameterValues)
+        public void LoadDataSet(string storedProcedureName, DataSet dataSet, string[] tableNames, params object?[] parameterValues)
         {
             using var command = GetStoredProcCommand(storedProcedureName, parameterValues);
             LoadDataSet(command, dataSet, tableNames);
@@ -839,7 +839,7 @@ namespace DAABLike
         /// <param name="dataSet">The data set into which the results are loaded.</param>
         /// <param name="tableNames">The names of the tables into which the results are loaded, in result set order.</param>
         /// <param name="parameterValues">The values to assign to the stored procedure parameters, in parameter order.</param>
-        public void LoadDataSet(DbTransaction transaction, string storedProcedureName, DataSet dataSet, string[] tableNames, params object[] parameterValues)
+        public void LoadDataSet(DbTransaction transaction, string storedProcedureName, DataSet dataSet, string[] tableNames, params object?[] parameterValues)
         {
             using var command = GetStoredProcCommand(storedProcedureName, parameterValues);
             LoadDataSet(command, dataSet, tableNames, transaction);
@@ -1110,7 +1110,7 @@ namespace DAABLike
         /// <param name="storedProcedureName">The name of the stored procedure to execute.</param>
         /// <param name="parameterValues">The values to assign to the stored procedure parameters, in parameter order.</param>
         /// <returns>A task representing the asynchronous operation. The task result contains the number of rows affected.</returns>
-        public async Task<int> ExecuteNonQueryAsync(string storedProcedureName, params object[] parameterValues)
+        public async Task<int> ExecuteNonQueryAsync(string storedProcedureName, params object?[] parameterValues)
         {
             var command = GetStoredProcCommand(storedProcedureName, parameterValues);
 #if !NETFRAMEWORK
@@ -1131,7 +1131,7 @@ namespace DAABLike
         /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
         /// <param name="parameterValues">The values to assign to the stored procedure parameters, in parameter order.</param>
         /// <returns>A task representing the asynchronous operation. The task result contains the number of rows affected.</returns>
-        public async Task<int> ExecuteNonQueryAsync(string storedProcedureName, CancellationToken cancellationToken, params object[] parameterValues)
+        public async Task<int> ExecuteNonQueryAsync(string storedProcedureName, CancellationToken cancellationToken, params object?[] parameterValues)
         {
             var command = GetStoredProcCommand(storedProcedureName, parameterValues);
 #if !NETFRAMEWORK
@@ -1152,7 +1152,7 @@ namespace DAABLike
         /// <param name="storedProcedureName">The name of the stored procedure to execute.</param>
         /// <param name="parameterValues">The values to assign to the stored procedure parameters, in parameter order.</param>
         /// <returns>A task representing the asynchronous operation. The task result contains the number of rows affected.</returns>
-        public async Task<int> ExecuteNonQueryAsync(DbTransaction transaction, string storedProcedureName, params object[] parameterValues)
+        public async Task<int> ExecuteNonQueryAsync(DbTransaction transaction, string storedProcedureName, params object?[] parameterValues)
         {
             var command = GetStoredProcCommand(storedProcedureName, parameterValues);
 #if !NETFRAMEWORK
@@ -1174,7 +1174,7 @@ namespace DAABLike
         /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
         /// <param name="parameterValues">The values to assign to the stored procedure parameters, in parameter order.</param>
         /// <returns>A task representing the asynchronous operation. The task result contains the number of rows affected.</returns>
-        public async Task<int> ExecuteNonQueryAsync(DbTransaction transaction, string storedProcedureName, CancellationToken cancellationToken, params object[] parameterValues)
+        public async Task<int> ExecuteNonQueryAsync(DbTransaction transaction, string storedProcedureName, CancellationToken cancellationToken, params object?[] parameterValues)
         {
             var command = GetStoredProcCommand(storedProcedureName, parameterValues);
 #if !NETFRAMEWORK
@@ -1287,7 +1287,7 @@ namespace DAABLike
         /// <param name="storedProcedureName">The name of the stored procedure to execute.</param>
         /// <param name="parameterValues">The values to assign to the stored procedure parameters, in parameter order.</param>
         /// <returns>A task representing the asynchronous operation. The task result contains a data reader with the query results.</returns>
-        public async Task<DbDataReader> ExecuteReaderAsync(string storedProcedureName, params object[] parameterValues)
+        public async Task<DbDataReader> ExecuteReaderAsync(string storedProcedureName, params object?[] parameterValues)
         {
             var command = GetStoredProcCommand(storedProcedureName, parameterValues);
 #if !NETFRAMEWORK
@@ -1309,7 +1309,7 @@ namespace DAABLike
         /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
         /// <param name="parameterValues">The values to assign to the stored procedure parameters, in parameter order.</param>
         /// <returns>A task representing the asynchronous operation. The task result contains a data reader with the query results.</returns>
-        public async Task<DbDataReader> ExecuteReaderAsync(string storedProcedureName, CancellationToken cancellationToken, params object[] parameterValues)
+        public async Task<DbDataReader> ExecuteReaderAsync(string storedProcedureName, CancellationToken cancellationToken, params object?[] parameterValues)
         {
             var command = GetStoredProcCommand(storedProcedureName, parameterValues);
 #if !NETFRAMEWORK
@@ -1332,7 +1332,7 @@ namespace DAABLike
         /// <param name="storedProcedureName">The name of the stored procedure to execute.</param>
         /// <param name="parameterValues">The values to assign to the stored procedure parameters, in parameter order.</param>
         /// <returns>A task representing the asynchronous operation. The task result contains a data reader with the query results.</returns>
-        public async Task<DbDataReader> ExecuteReaderAsync(DbTransaction transaction, string storedProcedureName, params object[] parameterValues)
+        public async Task<DbDataReader> ExecuteReaderAsync(DbTransaction transaction, string storedProcedureName, params object?[] parameterValues)
         {
             var command = GetStoredProcCommand(storedProcedureName, parameterValues);
 #if !NETFRAMEWORK
@@ -1356,7 +1356,7 @@ namespace DAABLike
         /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
         /// <param name="parameterValues">The values to assign to the stored procedure parameters, in parameter order.</param>
         /// <returns>A task representing the asynchronous operation. The task result contains a data reader with the query results.</returns>
-        public async Task<DbDataReader> ExecuteReaderAsync(DbTransaction transaction, string storedProcedureName, CancellationToken cancellationToken, params object[] parameterValues)
+        public async Task<DbDataReader> ExecuteReaderAsync(DbTransaction transaction, string storedProcedureName, CancellationToken cancellationToken, params object?[] parameterValues)
         {
             var command = GetStoredProcCommand(storedProcedureName, parameterValues);
 #if !NETFRAMEWORK
@@ -1470,7 +1470,7 @@ namespace DAABLike
         /// A task representing the asynchronous operation. The task result contains the first column of the first row in the result set, or <see langword="null"/> if the result set is empty.
         /// Returns <see cref="System.DBNull.Value"/> if the value is a database null.
         /// </returns>
-        public async Task<object?> ExecuteScalarAsync(string storedProcedureName, params object[] parameterValues)
+        public async Task<object?> ExecuteScalarAsync(string storedProcedureName, params object?[] parameterValues)
         {
             var command = GetStoredProcCommand(storedProcedureName, parameterValues);
 #if !NETFRAMEWORK
@@ -1494,7 +1494,7 @@ namespace DAABLike
         /// A task representing the asynchronous operation. The task result contains the first column of the first row in the result set, or <see langword="null"/> if the result set is empty.
         /// Returns <see cref="System.DBNull.Value"/> if the value is a database null.
         /// </returns>
-        public async Task<object?> ExecuteScalarAsync(string storedProcedureName, CancellationToken cancellationToken, params object[] parameterValues)
+        public async Task<object?> ExecuteScalarAsync(string storedProcedureName, CancellationToken cancellationToken, params object?[] parameterValues)
         {
             var command = GetStoredProcCommand(storedProcedureName, parameterValues);
 #if !NETFRAMEWORK
@@ -1518,7 +1518,7 @@ namespace DAABLike
         /// A task representing the asynchronous operation. The task result contains the first column of the first row in the result set, or <see langword="null"/> if the result set is empty.
         /// Returns <see cref="System.DBNull.Value"/> if the value is a database null.
         /// </returns>
-        public async Task<object?> ExecuteScalarAsync(DbTransaction transaction, string storedProcedureName, params object[] parameterValues)
+        public async Task<object?> ExecuteScalarAsync(DbTransaction transaction, string storedProcedureName, params object?[] parameterValues)
         {
             var command = GetStoredProcCommand(storedProcedureName, parameterValues);
 #if !NETFRAMEWORK
@@ -1543,7 +1543,7 @@ namespace DAABLike
         /// A task representing the asynchronous operation. The task result contains the first column of the first row in the result set, or <see langword="null"/> if the result set is empty.
         /// Returns <see cref="System.DBNull.Value"/> if the value is a database null.
         /// </returns>
-        public async Task<object?> ExecuteScalarAsync(DbTransaction transaction, string storedProcedureName, CancellationToken cancellationToken, params object[] parameterValues)
+        public async Task<object?> ExecuteScalarAsync(DbTransaction transaction, string storedProcedureName, CancellationToken cancellationToken, params object?[] parameterValues)
         {
             var command = GetStoredProcCommand(storedProcedureName, parameterValues);
 #if !NETFRAMEWORK
