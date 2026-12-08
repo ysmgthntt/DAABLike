@@ -253,8 +253,7 @@ namespace DAABLike
         /// <returns>A <see cref="System.Data.DataSet"/> containing the query results.</returns>
         public DataSet ExecuteDataSet(DbCommand command)
         {
-            var dataSet = new DataSet();
-            dataSet.Locale = CultureInfo.InvariantCulture;
+            var dataSet = new DataSet { Locale = CultureInfo.InvariantCulture };
             LoadDataSet(command, dataSet, "Table");
             return dataSet;
         }
@@ -268,8 +267,7 @@ namespace DAABLike
         /// <returns>A <see cref="System.Data.DataSet"/> containing the query results.</returns>
         public DataSet ExecuteDataSet(DbCommand command, DbTransaction transaction)
         {
-            var dataSet = new DataSet();
-            dataSet.Locale = CultureInfo.InvariantCulture;
+            var dataSet = new DataSet { Locale = CultureInfo.InvariantCulture };
             LoadDataSet(command, dataSet, "Table", transaction);
             return dataSet;
         }
