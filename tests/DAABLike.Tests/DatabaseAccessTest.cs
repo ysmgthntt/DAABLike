@@ -110,6 +110,19 @@ namespace DAABLike.Tests
         }
 
         [Fact]
+        public void AssignParametersTwice()
+        {
+            var db = new Database(ConnectionString, SqlClientFactory.Instance);
+            using var command = new SqlCommand("GetTestTableData");
+            command.CommandType = CommandType.StoredProcedure;
+            db.AssignParameters(command, [1, 4]);
+            var ex = Assert.Throws<InvalidOperationException>(() => db.AssignParameters(command, [1, 4]));
+            Assert.Equal("The command already has parameters.", ex.Message);
+            // The parameters assigned first are kept.
+            AssertGetTestTableDataParameters(command);
+        }
+
+        [Fact]
         public void GetStoredProcCommandWithSourceColumns()
         {
             var db = new Database(ConnectionString, SqlClientFactory.Instance);

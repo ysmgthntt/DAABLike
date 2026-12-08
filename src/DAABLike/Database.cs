@@ -701,7 +701,8 @@ namespace DAABLike
         /// <param name="command">
         /// The command representing the stored procedure.
         /// The <see cref="System.Data.Common.DbCommand.CommandType"/>
-        /// must be <see cref="System.Data.CommandType.StoredProcedure"/>.
+        /// must be <see cref="System.Data.CommandType.StoredProcedure"/>,
+        /// and the command must not have any parameters.
         /// </param>
         /// <param name="parameterValues">
         /// The values to assign to the discovered parameters, in parameter order.
@@ -710,6 +711,9 @@ namespace DAABLike
         {
             ArgumentNullException.ThrowIfNull(command);
             ArgumentNullException.ThrowIfNull(parameterValues);
+            // 取得したパラメーターは追加されるため、既存のパラメーターがあると重複する。
+            if (command.Parameters.Count > 0)
+                throw new InvalidOperationException("The command already has parameters.");
 
             ParameterCache.DiscoverParametersWithCache(command, this);
 
