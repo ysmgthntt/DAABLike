@@ -57,6 +57,26 @@ namespace DAABLike.Tests
             Assert.Throws<ArgumentNullException>("command", () => db.DiscoverParameters(null!));
         }
 
+        // CommandBuilder を提供しない（パラメーター探索に対応しない）プロバイダー。
+        private sealed class NoCommandBuilderFactory : DbProviderFactory
+        {
+            public override DbConnection? CreateConnection() => SqlClientFactory.Instance.CreateConnection();
+            public override DbCommand? CreateCommand() => SqlClientFactory.Instance.CreateCommand();
+        }
+
+        [Fact]
+        public void DiscoverParametersNotSupported()
+        {
+            var db = new Database(ConnectionString, new NoCommandBuilderFactory());
+            // 2 回目以降は初回の判定結果が使われる。
+            Assert.False(db.SupportsParameterDiscovery);
+            Assert.False(db.SupportsParameterDiscovery);
+
+            using var command = db.GetStoredProcCommand("GetTestTableData");
+            Assert.Throws<NotSupportedException>(() => db.DiscoverParameters(command));
+            Assert.Throws<NotSupportedException>(() => db.DiscoverParameters(command));
+        }
+
         //
 
         [Fact]

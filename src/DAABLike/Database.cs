@@ -3,6 +3,7 @@ using System.Data.Common;
 using System.Globalization;
 using System.Linq.Expressions;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 
 #pragma warning disable CA1822, CA2100
 
@@ -186,35 +187,28 @@ namespace DAABLike
         /// <summary>
         /// Gets a value indicating whether the database provider supports parameter discovery.
         /// </summary>
-        public bool SupportsParameterDiscovery
-            => _deriveParametersMethodProxy is not null ? true
-            : _noDeriveParametersMethod ? false
-            : (_deriveParametersMethodProxy = CreateDeriveParametersMethodProxy()) is not null;
+        public bool SupportsParameterDiscovery => GetDeriveParametersMethod() is not null;
 
-        private bool _noDeriveParametersMethod;
-        private Action<DbCommand>? _deriveParametersMethodProxy;
+        // null は未初期化、Value が null はプロバイダーがパラメーター探索に対応していないことを表す。
+        // volatile により初期化済みの StrongBox として公開されるため、複数スレッドから呼ばれても判定は一致する（生成が重複するだけ）。
+        private volatile StrongBox<Action<DbCommand>?>? _deriveParametersMethod;
 
-        private Action<DbCommand>? CreateDeriveParametersMethodProxy()
+        private Action<DbCommand>? GetDeriveParametersMethod()
+            => (_deriveParametersMethod ??= new(CreateDeriveParametersMethod())).Value;
+
+        private Action<DbCommand>? CreateDeriveParametersMethod()
         {
             using var cb = _dbProviderFactory.CreateCommandBuilder();
             if (cb is null)
-            {
-                _noDeriveParametersMethod = true;
                 return null;
-            }
-            var mi = cb.GetType().GetMethod(nameof(DeriveParameters), BindingFlags.Public | BindingFlags.Static);
+
+            var mi = cb.GetType().GetMethod("DeriveParameters", BindingFlags.Public | BindingFlags.Static);
             if (mi is null)
-            {
-                _noDeriveParametersMethod = true;
                 return null;
-            }
 
             var parameters = mi.GetParameters();
             if (parameters.Length != 1)
-            {
-                _noDeriveParametersMethod = true;
                 return null;
-            }
 
             // void CallDeriveParameters(DbCommand command) => XxxCommandBuilder.DeriveParameters((XxxCommand)command);
             var inputParam = Expression.Parameter(typeof(DbCommand), "command");
@@ -228,12 +222,9 @@ namespace DAABLike
 
         private void DeriveParameters(DbCommand discoveryCommand)
         {
-            if (_deriveParametersMethodProxy is null)
-            {
-                if (_noDeriveParametersMethod || (_deriveParametersMethodProxy = CreateDeriveParametersMethodProxy()) is null)
-                    throw new NotSupportedException($"{_dbProviderFactory.GetType().Name} does not support parameter discovery.");
-            }
-            _deriveParametersMethodProxy(discoveryCommand);
+            var deriveParameters = GetDeriveParametersMethod()
+                ?? throw new NotSupportedException($"{_dbProviderFactory.GetType().Name} does not support parameter discovery.");
+            deriveParameters(discoveryCommand);
         }
 
         /// <summary>
