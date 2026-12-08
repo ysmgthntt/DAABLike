@@ -56,5 +56,15 @@
             Assert.Throws<ArgumentNullException>("name", () => factory.Create(null!));
             Assert.ThrowsAny<Exception>(() => factory.Create("test"));
         }
+
+#if !NET
+        [Fact]
+        public void CreateWithoutProviderName()
+        {
+            var factory = new DatabaseProviderFactory();
+            var ex = Assert.Throws<InvalidOperationException>(() => factory.Create("NoProviderConnection"));
+            Assert.Contains("'NoProviderConnection'", ex.Message);
+        }
+#endif
     }
 }

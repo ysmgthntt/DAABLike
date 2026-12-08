@@ -68,7 +68,10 @@ namespace DAABLike
             var registration = _databaseRegistrations[name];
             if (registration.DatabaseInstance is not null)
                 return registration.DatabaseInstance;
-            var dbProviderFactory = DbProviderFactories.GetFactory(registration.ProviderInvariantName!);
+            // app.config の接続文字列は providerName を省略できるため、ここで確認する。
+            if (registration.ProviderInvariantName is not { Length: > 0 } providerInvariantName)
+                throw new InvalidOperationException($"The connection string '{name}' does not specify a provider name.");
+            var dbProviderFactory = DbProviderFactories.GetFactory(providerInvariantName);
             var database = new Database(registration.ConnectionString!, dbProviderFactory);
             registration.DatabaseInstance = database;
             return database;
