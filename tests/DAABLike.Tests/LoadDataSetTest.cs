@@ -186,14 +186,14 @@ namespace DAABLike.Tests
             // 1
             Assert.Throws<ArgumentNullException>("command", () => db.LoadDataSet(nullCommand, null!, nullText));
             Assert.Throws<ArgumentNullException>("dataSet", () => db.LoadDataSet(command, null!, nullText));
-            Assert.Throws<ArgumentException>("tableNames", () => db.LoadDataSet(command, ds, nullText));
-            Assert.Throws<ArgumentException>("tableNames", () => db.LoadDataSet(command, ds, ""));
+            Assert.Throws<ArgumentNullException>("tableName", () => db.LoadDataSet(command, ds, nullText));
+            Assert.Throws<ArgumentException>("tableName", () => db.LoadDataSet(command, ds, ""));
             // 2
             Assert.Throws<ArgumentNullException>("command", () => db.LoadDataSet(nullCommand, null!, nullText, null!));
             Assert.Throws<ArgumentNullException>("transaction", () => db.LoadDataSet(command, null!, nullText, null!));
             Assert.Throws<ArgumentNullException>("dataSet", () => db.LoadDataSet(command, null!, nullText, trans));
-            Assert.Throws<ArgumentException>("tableNames", () => db.LoadDataSet(command, ds, nullText, trans));
-            Assert.Throws<ArgumentException>("tableNames", () => db.LoadDataSet(command, ds, "", trans));
+            Assert.Throws<ArgumentNullException>("tableName", () => db.LoadDataSet(command, ds, nullText, trans));
+            Assert.Throws<ArgumentException>("tableName", () => db.LoadDataSet(command, ds, "", trans));
             // 3
             Assert.Throws<ArgumentNullException>("command", () => db.LoadDataSet(nullCommand, null!, nullTextArray));
             Assert.Throws<ArgumentNullException>("dataSet", () => db.LoadDataSet(command, null!, nullTextArray));
@@ -239,6 +239,22 @@ namespace DAABLike.Tests
             Assert.Throws<ArgumentNullException>("tableNames", () => db.LoadDataSet(trans, CommandType.Text, "test", ds, nullTextArray));
             Assert.Throws<ArgumentException>("tableNames", () => db.LoadDataSet(trans, CommandType.Text, "test", ds, []));
             Assert.Throws<ArgumentException>("tableNames", () => db.LoadDataSet(trans, CommandType.Text, "test", ds, [""]));
+        }
+
+        [Fact]
+        public void LoadDataSetExceptionBeforeConnecting()
+        {
+            // 接続できない DB でも、接続エラーではなく引数の例外になること。
+            var db = new Database("Data Source=invalid.invalid;Connect Timeout=1", SqlClientFactory.Instance);
+            using var command = new SqlCommand("SELECT 1");
+            using var ds = new DataSet();
+            Assert.Throws<ArgumentNullException>("dataSet", () => db.LoadDataSet(command, null!, "Table"));
+            Assert.Throws<ArgumentException>("tableName", () => db.LoadDataSet(command, ds, ""));
+            Assert.Throws<ArgumentNullException>("dataSet", () => db.LoadDataSet(command, null!, ["Table"]));
+            Assert.Throws<ArgumentException>("tableNames", () => db.LoadDataSet(command, ds, [""]));
+            // ストアドプロシージャーのパラメーター探索より前に確認すること。
+            Assert.Throws<ArgumentNullException>("dataSet", () => db.LoadDataSet("GetTestTableData", null!, ["Table"], 1, 2));
+            Assert.Throws<ArgumentException>("tableNames", () => db.LoadDataSet("GetTestTableData", ds, [""], 1, 2));
         }
     }
 }

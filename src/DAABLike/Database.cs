@@ -774,7 +774,13 @@ namespace DAABLike
         /// <param name="dataSet">The data set into which the result is loaded.</param>
         /// <param name="tableName">The name of the table into which the result is loaded.</param>
         public void LoadDataSet(DbCommand command, DataSet dataSet, string tableName)
-            => LoadDataSet(command, dataSet, new[] { tableName });
+        {
+            ArgumentNullException.ThrowIfNull(command);
+            ArgumentNullException.ThrowIfNull(dataSet);
+            ArgumentException.ThrowIfNullOrEmpty(tableName);
+
+            LoadDataSet(command, dataSet, new[] { tableName });
+        }
 
         /// <summary>
         /// Executes the specified command within the given transaction and loads the result into the specified <see cref="System.Data.DataSet"/>.
@@ -784,7 +790,14 @@ namespace DAABLike
         /// <param name="tableName">The name of the table into which the result is loaded.</param>
         /// <param name="transaction">The transaction in which to execute the command.</param>
         public void LoadDataSet(DbCommand command, DataSet dataSet, string tableName, DbTransaction transaction)
-            => LoadDataSet(command, dataSet, new[] { tableName }, transaction);
+        {
+            ArgumentNullException.ThrowIfNull(command);
+            ArgumentNullException.ThrowIfNull(transaction);
+            ArgumentNullException.ThrowIfNull(dataSet);
+            ArgumentException.ThrowIfNullOrEmpty(tableName);
+
+            LoadDataSet(command, dataSet, new[] { tableName }, transaction);
+        }
 
         /// <summary>
         /// Executes the specified command and loads the result into the specified <see cref="System.Data.DataSet"/>.
@@ -795,6 +808,7 @@ namespace DAABLike
         public void LoadDataSet(DbCommand command, DataSet dataSet, string[] tableNames)
         {
             ArgumentNullException.ThrowIfNull(command);
+            ValidateLoadDataSetArguments(dataSet, tableNames);
 
             using var connection = OpenConnection();
             command.Connection = connection;
@@ -812,6 +826,7 @@ namespace DAABLike
         {
             ArgumentNullException.ThrowIfNull(command);
             ArgumentNullException.ThrowIfNull(transaction);
+            ValidateLoadDataSetArguments(dataSet, tableNames);
 
             command.Connection = transaction.Connection;
             command.Transaction = transaction;
@@ -827,6 +842,11 @@ namespace DAABLike
         /// <param name="parameterValues">The values to assign to the stored procedure parameters, in parameter order.</param>
         public void LoadDataSet(string storedProcedureName, DataSet dataSet, string[] tableNames, params object?[] parameterValues)
         {
+            // GetStoredProcCommand はパラメーターの探索で DB にアクセスするため、先に引数を確認する。
+            ArgumentException.ThrowIfNullOrEmpty(storedProcedureName);
+            ArgumentNullException.ThrowIfNull(parameterValues);
+            ValidateLoadDataSetArguments(dataSet, tableNames);
+
             using var command = GetStoredProcCommand(storedProcedureName, parameterValues);
             LoadDataSet(command, dataSet, tableNames);
         }
@@ -841,6 +861,12 @@ namespace DAABLike
         /// <param name="parameterValues">The values to assign to the stored procedure parameters, in parameter order.</param>
         public void LoadDataSet(DbTransaction transaction, string storedProcedureName, DataSet dataSet, string[] tableNames, params object?[] parameterValues)
         {
+            // GetStoredProcCommand はパラメーターの探索で DB にアクセスするため、先に引数を確認する。
+            ArgumentException.ThrowIfNullOrEmpty(storedProcedureName);
+            ArgumentNullException.ThrowIfNull(parameterValues);
+            ArgumentNullException.ThrowIfNull(transaction);
+            ValidateLoadDataSetArguments(dataSet, tableNames);
+
             using var command = GetStoredProcCommand(storedProcedureName, parameterValues);
             LoadDataSet(command, dataSet, tableNames, transaction);
         }
@@ -872,7 +898,8 @@ namespace DAABLike
             LoadDataSet(command, dataSet, tableNames, transaction);
         }
 
-        private void DoLoadDataSet(DbCommand command, DataSet dataSet, string[] tableNames)
+        // 接続を開く前に引数を確認するため、各 LoadDataSet の先頭で呼び出す。
+        private static void ValidateLoadDataSetArguments(DataSet dataSet, string[] tableNames)
         {
             ArgumentNullException.ThrowIfNull(dataSet);
             ArgumentNullException.ThrowIfNull(tableNames);
@@ -883,7 +910,10 @@ namespace DAABLike
                 if (string.IsNullOrEmpty(tableNames[i]))
                     throw new ArgumentException($"{nameof(tableNames)}[{i}] cannot be empty.", nameof(tableNames));
             }
+        }
 
+        private void DoLoadDataSet(DbCommand command, DataSet dataSet, string[] tableNames)
+        {
             using var adapter = GetDataAdapter();
             adapter.SelectCommand = command;
 
