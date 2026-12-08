@@ -1133,6 +1133,9 @@ namespace DAABLike
         /// <summary>
         /// Executes the specified stored procedure asynchronously and returns the number of rows affected.
         /// </summary>
+        /// <remarks>
+        /// If the stored procedure parameters are not cached, they are discovered synchronously.
+        /// </remarks>
         /// <param name="storedProcedureName">The name of the stored procedure to execute.</param>
         /// <param name="parameterValues">The values to assign to the stored procedure parameters, in parameter order.</param>
         /// <returns>A task representing the asynchronous operation. The task result contains the number of rows affected.</returns>
@@ -1150,6 +1153,9 @@ namespace DAABLike
         /// <summary>
         /// Executes the specified stored procedure asynchronously and returns the number of rows affected.
         /// </summary>
+        /// <remarks>
+        /// If the stored procedure parameters are not cached, they are discovered synchronously.
+        /// </remarks>
         /// <param name="storedProcedureName">The name of the stored procedure to execute.</param>
         /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
         /// <param name="parameterValues">The values to assign to the stored procedure parameters, in parameter order.</param>
@@ -1168,6 +1174,9 @@ namespace DAABLike
         /// <summary>
         /// Executes the specified stored procedure asynchronously within the given transaction and returns the number of rows affected.
         /// </summary>
+        /// <remarks>
+        /// If the stored procedure parameters are not cached, they are discovered synchronously.
+        /// </remarks>
         /// <param name="transaction">The transaction in which to execute the command.</param>
         /// <param name="storedProcedureName">The name of the stored procedure to execute.</param>
         /// <param name="parameterValues">The values to assign to the stored procedure parameters, in parameter order.</param>
@@ -1186,6 +1195,9 @@ namespace DAABLike
         /// <summary>
         /// Executes the specified stored procedure asynchronously within the given transaction and returns the number of rows affected.
         /// </summary>
+        /// <remarks>
+        /// If the stored procedure parameters are not cached, they are discovered synchronously.
+        /// </remarks>
         /// <param name="transaction">The transaction in which to execute the command.</param>
         /// <param name="storedProcedureName">The name of the stored procedure to execute.</param>
         /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
@@ -1299,6 +1311,7 @@ namespace DAABLike
         /// </summary>
         /// <remarks>
         /// The connection is automatically closed when the data reader is closed.
+        /// If the stored procedure parameters are not cached, they are discovered synchronously.
         /// </remarks>
         /// <param name="storedProcedureName">The name of the stored procedure to execute.</param>
         /// <param name="parameterValues">The values to assign to the stored procedure parameters, in parameter order.</param>
@@ -1319,6 +1332,7 @@ namespace DAABLike
         /// </summary>
         /// <remarks>
         /// The connection is automatically closed when the data reader is closed.
+        /// If the stored procedure parameters are not cached, they are discovered synchronously.
         /// </remarks>
         /// <param name="storedProcedureName">The name of the stored procedure to execute.</param>
         /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
@@ -1341,6 +1355,7 @@ namespace DAABLike
         /// <remarks>
         /// The connection is not automatically closed when the data reader is closed.
         /// The caller is responsible for managing the connection lifecycle.
+        /// If the stored procedure parameters are not cached, they are discovered synchronously.
         /// </remarks>
         /// <param name="transaction">The transaction in which to execute the command.</param>
         /// <param name="storedProcedureName">The name of the stored procedure to execute.</param>
@@ -1363,6 +1378,7 @@ namespace DAABLike
         /// <remarks>
         /// The connection is not automatically closed when the data reader is closed.
         /// The caller is responsible for managing the connection lifecycle.
+        /// If the stored procedure parameters are not cached, they are discovered synchronously.
         /// </remarks>
         /// <param name="transaction">The transaction in which to execute the command.</param>
         /// <param name="storedProcedureName">The name of the stored procedure to execute.</param>
@@ -1474,6 +1490,9 @@ namespace DAABLike
         /// <summary>
         /// Executes the specified stored procedure asynchronously and returns the first column of the first row in the result set.
         /// </summary>
+        /// <remarks>
+        /// If the stored procedure parameters are not cached, they are discovered synchronously.
+        /// </remarks>
         /// <param name="storedProcedureName">The name of the stored procedure to execute.</param>
         /// <param name="parameterValues">The values to assign to the stored procedure parameters, in parameter order.</param>
         /// <returns>
@@ -1494,6 +1513,9 @@ namespace DAABLike
         /// <summary>
         /// Executes the specified stored procedure asynchronously and returns the first column of the first row in the result set.
         /// </summary>
+        /// <remarks>
+        /// If the stored procedure parameters are not cached, they are discovered synchronously.
+        /// </remarks>
         /// <param name="storedProcedureName">The name of the stored procedure to execute.</param>
         /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
         /// <param name="parameterValues">The values to assign to the stored procedure parameters, in parameter order.</param>
@@ -1515,6 +1537,9 @@ namespace DAABLike
         /// <summary>
         /// Executes the specified stored procedure asynchronously within the given transaction and returns the first column of the first row in the result set.
         /// </summary>
+        /// <remarks>
+        /// If the stored procedure parameters are not cached, they are discovered synchronously.
+        /// </remarks>
         /// <param name="transaction">The transaction in which to execute the command.</param>
         /// <param name="storedProcedureName">The name of the stored procedure to execute.</param>
         /// <param name="parameterValues">The values to assign to the stored procedure parameters, in parameter order.</param>
@@ -1536,6 +1561,9 @@ namespace DAABLike
         /// <summary>
         /// Executes the specified stored procedure asynchronously within the given transaction and returns the first column of the first row in the result set.
         /// </summary>
+        /// <remarks>
+        /// If the stored procedure parameters are not cached, they are discovered synchronously.
+        /// </remarks>
         /// <param name="transaction">The transaction in which to execute the command.</param>
         /// <param name="storedProcedureName">The name of the stored procedure to execute.</param>
         /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
