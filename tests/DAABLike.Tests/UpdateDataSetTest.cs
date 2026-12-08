@@ -40,6 +40,21 @@ namespace DAABLike.Tests
                 .SourceVersion = DataRowVersion.Original;
         }
 
+        private static void AssertRowSucceeded(DataRow row)
+        {
+            Assert.False(row.HasErrors);
+            Assert.Empty(row.RowError);
+            Assert.Equal(DataRowState.Unchanged, row.RowState);
+        }
+
+        // 失敗した行は変更が確定されず、元の RowState のまま残る。
+        private static void AssertRowFailed(DataRow row, DataRowState expectedState = DataRowState.Modified)
+        {
+            Assert.True(row.HasErrors);
+            Assert.NotEmpty(row.RowError);
+            Assert.Equal(expectedState, row.RowState);
+        }
+
         [Fact]
         public void UpdateDataSet1Standard()
         {
@@ -163,14 +178,12 @@ namespace DAABLike.Tests
                 dt.Rows[0]["Value"] = "1234567890";
                 dt.Rows[1]["Value"] = "12345678901";
                 dt.Rows[2]["Value"] = "1234567890";
-                db.UpdateDataSet(ds, "Table", insertCommand, updateCommand, deleteCommand, UpdateBehavior.Continue);
+                int rowsAffected = db.UpdateDataSet(ds, "Table", insertCommand, updateCommand, deleteCommand, UpdateBehavior.Continue);
 
-                Assert.False(dt.Rows[0].HasErrors);
-                Assert.Empty(dt.Rows[0].RowError);
-                Assert.True(dt.Rows[1].HasErrors);
-                Assert.NotEmpty(dt.Rows[1].RowError);
-                Assert.False(dt.Rows[2].HasErrors);
-                Assert.Empty(dt.Rows[2].RowError);
+                Assert.Equal(2, rowsAffected);
+                AssertRowSucceeded(dt.Rows[0]);
+                AssertRowFailed(dt.Rows[1]);
+                AssertRowSucceeded(dt.Rows[2]);
             }
             using (var ds = db.ExecuteDataSet(CommandType.Text, $"SELECT * FROM {tableName} ORDER BY Id"))
             {
@@ -323,22 +336,13 @@ namespace DAABLike.Tests
                 dt.Rows[0]["Value"] = "1234567890";
                 dt.Rows[1]["Value"] = "12345678901";
                 dt.Rows[2]["Value"] = "1234567890";
-                db.UpdateDataSet(ds, "Table", insertCommand, updateCommand, deleteCommand, UpdateBehavior.Continue, batchSize);
+                int rowsAffected = db.UpdateDataSet(ds, "Table", insertCommand, updateCommand, deleteCommand, UpdateBehavior.Continue, batchSize);
 
-                int errorCount = 0;
-                foreach (DataRow row in dt.Rows)
-                {
-                    if (row.HasErrors)
-                    {
-                        errorCount++;
-                        Assert.NotEmpty(row.RowError);
-                    }
-                    else
-                    {
-                        Assert.Empty(row.RowError);
-                    }
-                }
-                Assert.Equal(1, errorCount);
+                // バッチ更新でも、失敗した行だけにエラーが設定され、成功した行は確定されること。
+                Assert.Equal(2, rowsAffected);
+                AssertRowSucceeded(dt.Rows[0]);
+                AssertRowFailed(dt.Rows[1]);
+                AssertRowSucceeded(dt.Rows[2]);
             }
             using (var ds = db.ExecuteDataSet(CommandType.Text, $"SELECT * FROM {tableName} ORDER BY Id"))
             {
@@ -347,6 +351,53 @@ namespace DAABLike.Tests
                 Assert.Equal("1234567890", dt.Rows[0]["Value"]);
                 Assert.Equal("Val2Update", dt.Rows[1]["Value"]);
                 Assert.Equal("1234567890", dt.Rows[2]["Value"]);
+            }
+        }
+
+        [Fact]
+        public void UpdateDataSetContinueMultipleErrors()
+            => UpdateDataSetContinueMultipleErrorsCore("UpdateTestContinueMultipleErrors", null);
+
+        [Fact]
+        public void UpdateDataSetContinueMultipleErrorsBatch()
+            => UpdateDataSetContinueMultipleErrorsCore("UpdateTestContinueMultipleErrorsBatch", 10);
+
+        // 同時実行違反（例外ではなく更新件数 0）と主キー重複が混在しても、それぞれの行にエラーが設定されること。
+        private void UpdateDataSetContinueMultipleErrorsCore(string tableName, int? batchSize)
+        {
+            var db = new Database(ConnectionString, SqlClientFactory.Instance);
+            PrepareUpdateTest(tableName, out var insertCommand, out var updateCommand, out var deleteCommand);
+            using (var ds = db.ExecuteDataSet(CommandType.Text, $"SELECT * FROM {tableName} ORDER BY Id"))
+            {
+                var dt = ds.Tables[0];
+
+                // 読み込んだ後に別の更新で削除された行を更新する。
+                db.ExecuteNonQuery(CommandType.Text, $"DELETE {tableName} WHERE Id = 1");
+                dt.Rows[0]["Value"] = "Concur";
+                dt.Rows[2]["Value"] = "Val3Update";
+
+                var newrow = dt.NewRow();
+                newrow["Id"] = 2;
+                newrow["Value"] = "Dup";
+                dt.Rows.Add(newrow);
+
+                int rowsAffected = db.UpdateDataSet(ds, "Table", insertCommand, updateCommand, deleteCommand, UpdateBehavior.Continue, batchSize);
+
+                Assert.Equal(1, rowsAffected);
+                AssertRowFailed(dt.Rows[0]);
+                AssertRowSucceeded(dt.Rows[1]);
+                AssertRowSucceeded(dt.Rows[2]);
+                AssertRowFailed(dt.Rows[3], DataRowState.Added);
+            }
+            using (var ds = db.ExecuteDataSet(CommandType.Text, $"SELECT * FROM {tableName} ORDER BY Id"))
+            {
+                var dt = ds.Tables[0];
+
+                Assert.Equal(2, dt.Rows.Count);
+                Assert.Equal(2, dt.Rows[0]["Id"]);
+                Assert.Equal("Val2", dt.Rows[0]["Value"]);
+                Assert.Equal(3, dt.Rows[1]["Id"]);
+                Assert.Equal("Val3Update", dt.Rows[1]["Value"]);
             }
         }
 

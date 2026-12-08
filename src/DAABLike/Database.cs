@@ -1017,8 +1017,7 @@ namespace DAABLike
         private int DoUpdateDataSet(UpdateBehavior updateBehavior, DataTable dataTable, DbCommand? insertCommand, DbCommand? updateCommand, DbCommand? deleteCommand, int? updateBatchSize)
         {
             using var adapter = GetDataAdapter();
-            if (updateBehavior == UpdateBehavior.Continue)
-                SetUpRowUpdatedEvent(adapter);
+            adapter.ContinueUpdateOnError = updateBehavior == UpdateBehavior.Continue;
 
             if (insertCommand is not null)
                 adapter.InsertCommand = insertCommand;
@@ -1036,48 +1035,6 @@ namespace DAABLike
             }
 
             return adapter.Update(dataTable);
-        }
-
-        private Delegate? onRowUpdatedEventHandler;
-
-        private void SetUpRowUpdatedEvent(DbDataAdapter adapter)
-        {
-            var t = adapter.GetType();
-            var evt = t.GetEvent("RowUpdated");
-            if (evt is null)
-                throw new NotSupportedException($"{nameof(UpdateBehavior)}.{nameof(UpdateBehavior.Continue)} is not supported.");
-
-            if (onRowUpdatedEventHandler is null)
-            {
-                var handler = typeof(Database).GetMethod(nameof(OnRowUpdated), BindingFlags.NonPublic | BindingFlags.Static)!;
-                onRowUpdatedEventHandler = CreateEventProxy(evt, handler);
-            }
-            evt.AddEventHandler(adapter, onRowUpdatedEventHandler);
-        }
-
-        private static void OnRowUpdated(object sender, RowUpdatedEventArgs e)
-        {
-            if (e.RecordsAffected == 0)
-            {
-                if (e.Errors is not null)
-                {
-                    e.Row.RowError = "Failed to update row";
-                    e.Status = UpdateStatus.SkipCurrentRow;
-                }
-            }
-        }
-
-        // https://jonnybekkum.wordpress.com/2012/02/19/how-to-c-connect-to-dynamic-event/
-        private static Delegate CreateEventProxy(EventInfo evt, MethodInfo handler)
-        {
-            var handlerType = evt.EventHandlerType!;
-            var eventParams = handlerType.GetMethod("Invoke")!.GetParameters();
-            var parameters = new ParameterExpression[2];
-            parameters[0] = Expression.Parameter(eventParams[0].ParameterType, "sender");
-            parameters[1] = Expression.Parameter(eventParams[1].ParameterType, "e");
-            var body = Expression.Call(handler, parameters[0], parameters[1]);
-            var lambda = Expression.Lambda(body, parameters);
-            return Delegate.CreateDelegate(handlerType, lambda.Compile(), "Invoke");
         }
 
         #endregion
