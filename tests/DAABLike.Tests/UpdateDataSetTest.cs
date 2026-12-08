@@ -493,5 +493,25 @@ namespace DAABLike.Tests
             Assert.Throws<ArgumentNullException>("dataSet", () => db.UpdateDataSet(null!, "test", null, null, null, trans, 2));
             Assert.Throws<ArgumentException>(() => db.UpdateDataSet(ds, "test", null, null, null, trans, 2));
         }
+
+        [Fact]
+        public void UpdateDataSetTableNotFound()
+        {
+            var factory = new ConnectionRecordingFactory();
+            var db = new Database(ConnectionString, factory);
+            using var ds = new DataSet();
+            ds.Tables.Add("Table");
+            using var command = new SqlCommand();
+            using var connection = new SqlConnection(ConnectionString);
+            connection.Open();
+            using var trans = connection.BeginTransaction();
+
+            Assert.Throws<ArgumentException>("tableName", () => db.UpdateDataSet(ds, "NotExists", command, null, null, UpdateBehavior.Standard));
+            Assert.Throws<ArgumentException>("tableName", () => db.UpdateDataSet(ds, "NotExists", command, null, null, UpdateBehavior.Transactional, 1));
+            Assert.Throws<ArgumentException>("tableName", () => db.UpdateDataSet(ds, "NotExists", command, null, null, trans));
+            Assert.Throws<ArgumentException>("tableName", () => db.UpdateDataSet(ds, "NotExists", command, null, null, trans, 2));
+            // The arguments are checked before the connection is opened.
+            Assert.Equal(0, factory.CreatedConnectionCount);
+        }
     }
 }

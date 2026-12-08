@@ -157,6 +157,8 @@ namespace DAABLike.Tests
             public override DbCommand CreateCommand() => new SqlCommand();
 
             public override DbCommandBuilder CreateCommandBuilder() => new SqlCommandBuilder();
+
+            public override DbDataAdapter CreateDataAdapter() => new SqlDataAdapter();
         }
     }
 }

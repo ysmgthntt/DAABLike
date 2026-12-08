@@ -919,11 +919,16 @@ namespace DAABLike
         /// <returns>The number of rows successfully updated in the database.</returns>
         public int UpdateDataSet(DataSet dataSet, string tableName, DbCommand? insertCommand, DbCommand? updateCommand, DbCommand? deleteCommand, UpdateBehavior updateBehavior, int? updateBatchSize)
         {
+            var dataTable = GetUpdateTable(dataSet, tableName, insertCommand, updateCommand, deleteCommand);
+
             using var connection = OpenConnection();
             if (updateBehavior == UpdateBehavior.Transactional)
             {
                 using var transaction = connection.BeginTransaction();
-                int rowsAffected = UpdateDataSet(dataSet, tableName, insertCommand, updateCommand, deleteCommand, transaction, updateBatchSize);
+                SetTransaction(insertCommand, transaction);
+                SetTransaction(updateCommand, transaction);
+                SetTransaction(deleteCommand, transaction);
+                int rowsAffected = DoUpdateDataSet(UpdateBehavior.Transactional, dataTable, insertCommand, updateCommand, deleteCommand, updateBatchSize);
                 transaction.Commit();
                 return rowsAffected;
             }
@@ -932,7 +937,7 @@ namespace DAABLike
             updateCommand?.Connection = connection;
             deleteCommand?.Connection = connection;
 
-            return DoUpdateDataSet(updateBehavior, dataSet, tableName, insertCommand, updateCommand, deleteCommand, updateBatchSize);
+            return DoUpdateDataSet(updateBehavior, dataTable, insertCommand, updateCommand, deleteCommand, updateBatchSize);
         }
 
         /// <summary>
@@ -962,24 +967,13 @@ namespace DAABLike
         public int UpdateDataSet(DataSet dataSet, string tableName, DbCommand? insertCommand, DbCommand? updateCommand, DbCommand? deleteCommand, DbTransaction transaction, int? updateBatchSize)
         {
             ArgumentNullException.ThrowIfNull(transaction);
+            var dataTable = GetUpdateTable(dataSet, tableName, insertCommand, updateCommand, deleteCommand);
 
-            if (insertCommand is not null)
-            {
-                insertCommand.Connection = transaction.Connection;
-                insertCommand.Transaction = transaction;
-            }
-            if (updateCommand is not null)
-            {
-                updateCommand.Connection = transaction.Connection;
-                updateCommand.Transaction = transaction;
-            }
-            if (deleteCommand is not null)
-            {
-                deleteCommand.Connection = transaction.Connection;
-                deleteCommand.Transaction = transaction;
-            }
+            SetTransaction(insertCommand, transaction);
+            SetTransaction(updateCommand, transaction);
+            SetTransaction(deleteCommand, transaction);
 
-            return DoUpdateDataSet(UpdateBehavior.Transactional, dataSet, tableName, insertCommand, updateCommand, deleteCommand, updateBatchSize);
+            return DoUpdateDataSet(UpdateBehavior.Transactional, dataTable, insertCommand, updateCommand, deleteCommand, updateBatchSize);
         }
 
         /// <summary>
@@ -995,13 +989,28 @@ namespace DAABLike
         public int UpdateDataSet(DataSet dataSet, string tableName, DbCommand? insertCommand, DbCommand? updateCommand, DbCommand? deleteCommand, DbTransaction transaction)
             => UpdateDataSet(dataSet, tableName, insertCommand, updateCommand, deleteCommand, transaction, null);
 
-        private int DoUpdateDataSet(UpdateBehavior updateBehavior, DataSet dataSet, string tableName, DbCommand? insertCommand, DbCommand? updateCommand, DbCommand? deleteCommand, int? updateBatchSize)
+        // 接続を開く前に引数を確認するため、各 UpdateDataSet の先頭で呼び出す。
+        private static DataTable GetUpdateTable(DataSet dataSet, string tableName, DbCommand? insertCommand, DbCommand? updateCommand, DbCommand? deleteCommand)
         {
             ArgumentException.ThrowIfNullOrEmpty(tableName);
             ArgumentNullException.ThrowIfNull(dataSet);
             if (insertCommand is null && updateCommand is null && deleteCommand is null)
                 throw new ArgumentException("At least one command must be specified.");
 
+            return dataSet.Tables[tableName]
+                ?? throw new ArgumentException($"The table '{tableName}' does not exist in the data set.", nameof(tableName));
+        }
+
+        private static void SetTransaction(DbCommand? command, DbTransaction transaction)
+        {
+            if (command is null)
+                return;
+            command.Connection = transaction.Connection;
+            command.Transaction = transaction;
+        }
+
+        private int DoUpdateDataSet(UpdateBehavior updateBehavior, DataTable dataTable, DbCommand? insertCommand, DbCommand? updateCommand, DbCommand? deleteCommand, int? updateBatchSize)
+        {
             using var adapter = GetDataAdapter();
             if (updateBehavior == UpdateBehavior.Continue)
                 SetUpRowUpdatedEvent(adapter);
@@ -1021,7 +1030,7 @@ namespace DAABLike
                 deleteCommand?.UpdatedRowSource = UpdateRowSource.None;
             }
 
-            return adapter.Update(dataSet.Tables[tableName]!);
+            return adapter.Update(dataTable);
         }
 
         private Delegate? onRowUpdatedEventHandler;
