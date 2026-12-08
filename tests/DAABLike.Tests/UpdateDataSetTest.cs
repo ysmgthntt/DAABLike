@@ -495,6 +495,43 @@ namespace DAABLike.Tests
         }
 
         [Fact]
+        public void UpdateDataSetTransactionalInTransactionScope()
+        {
+            var db = new Database(ConnectionString, SqlClientFactory.Instance);
+            string tableName = "UpdateTestTransactionScope";
+            PrepareUpdateTest(tableName, out var insertCommand, out var updateCommand, out var deleteCommand);
+
+            // Not completed: the update runs in the ambient transaction and is rolled back with it.
+            using (var ds = db.ExecuteDataSet(CommandType.Text, $"SELECT * FROM {tableName} ORDER BY Id"))
+            {
+                ds.Tables[0].Rows[0]["Value"] = "Val1Update";
+                using (new System.Transactions.TransactionScope())
+                {
+                    db.UpdateDataSet(ds, "Table", insertCommand, updateCommand, deleteCommand, UpdateBehavior.Transactional);
+                }
+            }
+            using (var ds = db.ExecuteDataSet(CommandType.Text, $"SELECT * FROM {tableName} ORDER BY Id"))
+            {
+                Assert.Equal("Val1", ds.Tables[0].Rows[0]["Value"]);
+            }
+
+            // Completed: the update is committed with the ambient transaction.
+            using (var ds = db.ExecuteDataSet(CommandType.Text, $"SELECT * FROM {tableName} ORDER BY Id"))
+            {
+                ds.Tables[0].Rows[0]["Value"] = "Val1Update";
+                using (var scope = new System.Transactions.TransactionScope())
+                {
+                    db.UpdateDataSet(ds, "Table", insertCommand, updateCommand, deleteCommand, UpdateBehavior.Transactional);
+                    scope.Complete();
+                }
+            }
+            using (var ds = db.ExecuteDataSet(CommandType.Text, $"SELECT * FROM {tableName} ORDER BY Id"))
+            {
+                Assert.Equal("Val1Update", ds.Tables[0].Rows[0]["Value"]);
+            }
+        }
+
+        [Fact]
         public void UpdateDataSetTableNotFound()
         {
             var factory = new ConnectionRecordingFactory();

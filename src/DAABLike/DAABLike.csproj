@@ -30,6 +30,7 @@
 
   <ItemGroup Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework'">
     <Reference Include="System.Configuration" />
+    <Reference Include="System.Transactions" />
   </ItemGroup>
 
   <ItemGroup>

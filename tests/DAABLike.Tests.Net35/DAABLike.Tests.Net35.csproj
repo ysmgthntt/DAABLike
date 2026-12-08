@@ -42,6 +42,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Reference Include="System.Transactions" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Include="Xunit" />
     <Using Include="Xunit.Extensions" />
   </ItemGroup>

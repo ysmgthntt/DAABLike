@@ -926,7 +926,8 @@ namespace DAABLike
             var dataTable = GetUpdateTable(dataSet, tableName, insertCommand, updateCommand, deleteCommand);
 
             using var connection = OpenConnection();
-            if (updateBehavior == UpdateBehavior.Transactional)
+            // TransactionScope の中では接続がそのトランザクションに参加しているため、新しいトランザクションは開始しない。
+            if (updateBehavior == UpdateBehavior.Transactional && System.Transactions.Transaction.Current is null)
             {
                 using var transaction = connection.BeginTransaction();
                 SetTransaction(insertCommand, transaction);
