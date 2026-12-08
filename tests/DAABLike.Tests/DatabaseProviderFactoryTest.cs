@@ -15,9 +15,9 @@
             DatabaseProviderFactory factory;
             factory = new DatabaseProviderFactory();
 #if NET
-            Assert.ThrowsAny<Exception>(factory.CreateDefault);
+            Assert.Throws<InvalidOperationException>(factory.CreateDefault);
             factory = new DatabaseProviderFactory("NamedConnection");
-            Assert.ThrowsAny<Exception>(factory.CreateDefault);
+            Assert.Throws<InvalidOperationException>(factory.CreateDefault);
 #else
             Database db;
             db = factory.CreateDefault();
@@ -36,8 +36,8 @@
         {
             var factory = new DatabaseProviderFactory();
 #if NET
-            Assert.ThrowsAny<Exception>(() => factory.Create("NamedConnection"));
-            Assert.ThrowsAny<Exception>(() => factory.Create("DefaultConnection"));
+            Assert.Throws<InvalidOperationException>(() => factory.Create("NamedConnection"));
+            Assert.Throws<InvalidOperationException>(() => factory.Create("DefaultConnection"));
 #else
             Database db;
             db = factory.Create("NamedConnection");
@@ -54,7 +54,7 @@
         {
             var factory = new DatabaseProviderFactory();
             Assert.Throws<ArgumentNullException>("name", () => factory.Create(null!));
-            Assert.ThrowsAny<Exception>(() => factory.Create("test"));
+            Assert.Throws<InvalidOperationException>(() => factory.Create("test"));
         }
 
 #if !NET

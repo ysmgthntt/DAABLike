@@ -69,7 +69,7 @@ namespace DAABLike.Tests
                 .Build();
 
             Assert.Equal("Named1Connection", factory1.Create("Named1").ConnectionString);
-            Assert.Throws<KeyNotFoundException>(() => factory1.Create("Named2"));
+            Assert.Throws<InvalidOperationException>(() => factory1.Create("Named2"));
             Assert.Equal("Named1Connection", factory2.Create("Named1").ConnectionString);
             Assert.Equal("Named2Connection", factory2.Create("Named2").ConnectionString);
         }

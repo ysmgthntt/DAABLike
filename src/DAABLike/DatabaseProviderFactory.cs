@@ -1,6 +1,4 @@
-﻿using System.Data.Common;
-
-namespace DAABLike
+﻿namespace DAABLike
 {
     /// <summary>
     /// Creates <see cref="Database"/> instances using configured database providers and connection strings.
@@ -65,16 +63,9 @@ namespace DAABLike
         {
             ArgumentNullException.ThrowIfNull(name);
 
-            var registration = _databaseRegistrations[name];
-            if (registration.DatabaseInstance is not null)
-                return registration.DatabaseInstance;
-            // app.config の接続文字列は providerName を省略できるため、ここで確認する。
-            if (registration.ProviderInvariantName is not { Length: > 0 } providerInvariantName)
-                throw new InvalidOperationException($"The connection string '{name}' does not specify a provider name.");
-            var dbProviderFactory = DbProviderFactories.GetFactory(providerInvariantName);
-            var database = new Database(registration.ConnectionString!, dbProviderFactory);
-            registration.DatabaseInstance = database;
-            return database;
+            if (!_databaseRegistrations.TryGetValue(name, out var registration))
+                throw new InvalidOperationException($"The database configuration '{name}' is not registered.");
+            return registration.GetDatabase(name);
         }
 
         /// <summary>
