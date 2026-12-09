@@ -6,7 +6,8 @@ namespace DAABLike
     {
         private readonly string _connectionString;
         private readonly string? _providerInvariantName;
-        private Database? _database;
+        // 複数スレッドから取得されても、初期化済みの Database として公開されるよう volatile にする。
+        private volatile Database? _database;
 
         public DatabaseRegistration(string connectionString, string providerInvariantName)
         {
@@ -22,15 +23,18 @@ namespace DAABLike
 
         internal Database GetDatabase(string name)
         {
-            if (_database is not null)
-                return _database;
+            var database = _database;
+            if (database is not null)
+                return database;
 
             // app.config の接続文字列は providerName を省略できるため、ここで確認する。
             if (_providerInvariantName is not { Length: > 0 } providerInvariantName)
                 throw new InvalidOperationException($"The connection string '{name}' does not specify a provider name.");
 
             var dbProviderFactory = DbProviderFactories.GetFactory(providerInvariantName);
-            return _database = new Database(_connectionString, dbProviderFactory);
+            // 同時に作成された場合は、先に設定された方を使う。
+            var created = new Database(_connectionString, dbProviderFactory);
+            return Interlocked.CompareExchange(ref _database, created, null) ?? created;
         }
     }
 }
