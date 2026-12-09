@@ -6,9 +6,10 @@
     /// <remarks>
     /// A <see cref="DatabaseProviderFactory"/> can be registered using
     /// <see cref="SetDatabaseProviderFactory"/>.
-    /// If no factory has been registered, a <see cref="DatabaseProviderFactory"/> is created internally.
-    /// On .NET Framework, this allows database instances to be created directly from the connection strings
+    /// On .NET Framework, if no factory has been registered, a <see cref="DatabaseProviderFactory"/> is created internally,
+    /// which allows database instances to be created directly from the connection strings
     /// configured in the application's configuration file (<c>app.config</c>).
+    /// On .NET, a factory must be registered before creating database instances.
     /// </remarks>
     public static class DatabaseFactory
     {
@@ -19,6 +20,7 @@
         /// Creates a <see cref="Database"/> instance using the default database configuration.
         /// </summary>
         /// <returns>A database instance.</returns>
+        /// <exception cref="InvalidOperationException">On .NET, no factory has been registered.</exception>
         public static Database CreateDatabase() => GetFactory().CreateDefault();
 
         /// <summary>
@@ -26,7 +28,14 @@
         /// </summary>
         /// <param name="name">The name of the database configuration to use.</param>
         /// <returns>A database instance.</returns>
-        public static Database CreateDatabase(string name) => GetFactory().Create(name);
+        /// <exception cref="InvalidOperationException">On .NET, no factory has been registered.</exception>
+        public static Database CreateDatabase(string name)
+        {
+            // ファクトリが未設定の場合よりも、引数の誤りを先に知らせる。
+            ArgumentNullException.ThrowIfNull(name);
+
+            return GetFactory().Create(name);
+        }
 
         /// <summary>
         /// Sets the database provider factory to use when creating database instances.
@@ -84,9 +93,16 @@
             if (factory is not null)
                 return factory;
 
+#if NETFRAMEWORK
             // 同時に作成された場合は、先に設定された方を使う。
             var created = new DatabaseProviderFactory();
             return Interlocked.CompareExchange(ref _factory, created, null) ?? created;
+#else
+            // .NET では app.config を読まないため、空のファクトリを作っても使えない。
+            // 作成して保存すると、後から SetXxx で設定できなくなるため、保存せずに例外とする。
+            throw new InvalidOperationException(
+                $"No database provider factory has been set. Call {nameof(DatabaseFactory)}.{nameof(SetDatabaseProviderFactory)} or {nameof(DatabaseFactory)}.{nameof(SetDatabases)} first.");
+#endif
         }
 
         private static void SetFactory(IDatabaseProviderFactory factory, bool throwIfSet)

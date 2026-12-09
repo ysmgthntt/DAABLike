@@ -13,11 +13,14 @@ namespace DAABLike.Tests
         {
             Database db;
 #if NET
+            DatabaseFactory.ClearDatabaseProviderFactory();
             Assert.Throws<InvalidOperationException>(DatabaseFactory.CreateDatabase);
             Assert.Throws<ArgumentNullException>("name", () => DatabaseFactory.CreateDatabase(null!));
             Assert.Throws<InvalidOperationException>(() => DatabaseFactory.CreateDatabase(""));
-            DatabaseFactory.ClearDatabaseProviderFactory();
             Assert.Throws<InvalidOperationException>(() => DatabaseFactory.CreateDatabase("name"));
+            // 未設定で失敗した後でも、throwIfSet: true で設定できる。
+            DatabaseFactory.SetDatabases(CreateDefaultDatabase, CreateNamedDatabase);
+            Assert.Equal("test", DatabaseFactory.CreateDatabase().ConnectionString);
 #else
             db = DatabaseFactory.CreateDatabase();
             Assert.Equal("default", db.ConnectionString);
