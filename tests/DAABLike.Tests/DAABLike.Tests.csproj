@@ -16,7 +16,11 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.2" />
+    <!-- Npgsql 9 以降は .NET Framework（netstandard2.0）に対応していないため、net472 では 8.x を使う。 -->
+    <PackageReference Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework'" Include="Npgsql" Version="8.0.9" />
+    <PackageReference Condition="'$(TargetFrameworkIdentifier)' != '.NETFramework'" Include="Npgsql" Version="11.0.0" />
     <PackageReference Include="Testcontainers.MsSql" Version="4.16.0" />
+    <PackageReference Include="Testcontainers.PostgreSql" Version="4.16.0" />
     <PackageReference Include="xunit.v3.mtp-v2" Version="4.0.3" />
   </ItemGroup>
 
