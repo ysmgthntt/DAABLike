@@ -1,6 +1,7 @@
 ﻿using Microsoft.Data.SqlClient;
 using System.Data;
 using System.Data.Common;
+using System.Diagnostics;
 
 namespace DAABLike.Tests
 {
@@ -527,6 +528,143 @@ namespace DAABLike.Tests
             await Assert.ThrowsAsync<ArgumentNullException>("storedProcedureName", async () => await db.ExecuteScalarAsync(nullTrans, nullText));
             await Assert.ThrowsAsync<ArgumentException>("storedProcedureName", async () => await db.ExecuteScalarAsync(nullTrans, ""));
             await Assert.ThrowsAsync<ArgumentNullException>("transaction", async () => await db.ExecuteScalarAsync(nullTrans, "GetTestTableData", 1, 2));
+        }
+
+        //
+
+        // キャンセル済みのトークンを渡し、各オーバーロードがトークンを受け渡していることを確認する。
+        // トランザクションを使わないオーバーロードは接続を開く時点で、使うオーバーロードは実行する時点でキャンセルされる。
+
+        [Fact]
+        public async Task ExecuteNonQueryAsyncCanceled()
+        {
+            var db = new Database(ConnectionString, SqlClientFactory.Instance);
+            using var connection = new SqlConnection(ConnectionString);
+            await connection.OpenAsync(TestContext.Current.CancellationToken);
+            using var trans = connection.BeginTransaction();
+            using var command = new SqlCommand("SELECT 1");
+            var canceled = new CancellationToken(true);
+            // 1
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => db.ExecuteNonQueryAsync(command, canceled));
+            // 2
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => db.ExecuteNonQueryAsync(command, trans, canceled));
+            // 3
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => db.ExecuteNonQueryAsync("GetTestData", canceled, 1));
+            // 4
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => db.ExecuteNonQueryAsync(trans, "GetTestData", canceled, 1));
+            // 5
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => db.ExecuteNonQueryAsync(CommandType.Text, "SELECT 1", canceled));
+            // 6
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => db.ExecuteNonQueryAsync(trans, CommandType.Text, "SELECT 1", canceled));
+        }
+
+        [Fact]
+        public async Task ExecuteReaderAsyncCanceled()
+        {
+            var db = new Database(ConnectionString, SqlClientFactory.Instance);
+            using var connection = new SqlConnection(ConnectionString);
+            await connection.OpenAsync(TestContext.Current.CancellationToken);
+            using var trans = connection.BeginTransaction();
+            using var command = new SqlCommand("SELECT 1");
+            var canceled = new CancellationToken(true);
+            // 1
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => db.ExecuteReaderAsync(command, canceled));
+            // 2
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => db.ExecuteReaderAsync(command, trans, canceled));
+            // 3
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => db.ExecuteReaderAsync("GetTestData", canceled, 1));
+            // 4
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => db.ExecuteReaderAsync(trans, "GetTestData", canceled, 1));
+            // 5
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => db.ExecuteReaderAsync(CommandType.Text, "SELECT 1", canceled));
+            // 6
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => db.ExecuteReaderAsync(trans, CommandType.Text, "SELECT 1", canceled));
+        }
+
+        [Fact]
+        public async Task ExecuteScalarAsyncCanceled()
+        {
+            var db = new Database(ConnectionString, SqlClientFactory.Instance);
+            using var connection = new SqlConnection(ConnectionString);
+            await connection.OpenAsync(TestContext.Current.CancellationToken);
+            using var trans = connection.BeginTransaction();
+            using var command = new SqlCommand("SELECT 1");
+            var canceled = new CancellationToken(true);
+            // 1
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => db.ExecuteScalarAsync(command, canceled));
+            // 2
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => db.ExecuteScalarAsync(command, trans, canceled));
+            // 3
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => db.ExecuteScalarAsync("GetTestData", canceled, 1));
+            // 4
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => db.ExecuteScalarAsync(trans, "GetTestData", canceled, 1));
+            // 5
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => db.ExecuteScalarAsync(CommandType.Text, "SELECT 1", canceled));
+            // 6
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => db.ExecuteScalarAsync(trans, CommandType.Text, "SELECT 1", canceled));
+        }
+
+        // 接続を開いた後にキャンセルされ（通常は SQL の実行中）、接続が閉じられることを確認する。
+        // トークンが実行に渡っていなければ、WAITFOR の 10 秒を待ってから正常に終わるためテストが失敗する。
+        // WAITFOR はコマンドの既定のタイムアウト（30 秒）より短くし、タイムアウトの SqlException と区別する。
+
+        [Fact]
+        public async Task ExecuteNonQueryAsyncCanceledAfterOpen()
+        {
+            using var cts = new CancellationTokenSource();
+            var stopwatch = new Stopwatch();
+            var factory = CreateCancelAfterOpenFactory(cts, stopwatch);
+            var db = new Database(ConnectionString, factory);
+            var ex = await Record.ExceptionAsync(() => db.ExecuteNonQueryAsync(CommandType.Text, "WAITFOR DELAY '00:00:10'", cts.Token));
+            AssertCanceledAfterOpen(ex, cts, stopwatch, factory);
+        }
+
+        [Fact]
+        public async Task ExecuteReaderAsyncCanceledAfterOpen()
+        {
+            using var cts = new CancellationTokenSource();
+            var stopwatch = new Stopwatch();
+            var factory = CreateCancelAfterOpenFactory(cts, stopwatch);
+            var db = new Database(ConnectionString, factory);
+            var ex = await Record.ExceptionAsync(() => db.ExecuteReaderAsync(CommandType.Text, "WAITFOR DELAY '00:00:10'; SELECT 1", cts.Token));
+            AssertCanceledAfterOpen(ex, cts, stopwatch, factory);
+        }
+
+        [Fact]
+        public async Task ExecuteScalarAsyncCanceledAfterOpen()
+        {
+            using var cts = new CancellationTokenSource();
+            var stopwatch = new Stopwatch();
+            var factory = CreateCancelAfterOpenFactory(cts, stopwatch);
+            var db = new Database(ConnectionString, factory);
+            var ex = await Record.ExceptionAsync(() => db.ExecuteScalarAsync(CommandType.Text, "WAITFOR DELAY '00:00:10'; SELECT 1", cts.Token));
+            AssertCanceledAfterOpen(ex, cts, stopwatch, factory);
+        }
+
+        // 接続を開くのに時間がかかっても影響を受けないように、接続が開いてからキャンセルを予約し、時間を計り始める。
+        private static ConnectionRecordingFactory CreateCancelAfterOpenFactory(CancellationTokenSource cts, Stopwatch stopwatch)
+            => new()
+            {
+                ConnectionCreated = connection => connection.StateChange += (_, e) =>
+                {
+                    if (e.CurrentState == ConnectionState.Open)
+                    {
+                        stopwatch.Start();
+                        cts.CancelAfter(TimeSpan.FromMilliseconds(500));
+                    }
+                },
+            };
+
+        // SqlClient は実行中のキャンセルを SqlException（重大なエラー）として報告する。
+        // 実行を始める前にキャンセルが間に合った場合は OperationCanceledException になるため、
+        // どちらも接続を開いた後のキャンセルとして許容する。
+        // ほかのエラーやタイムアウトと区別するため、キャンセルされたことと、WAITFOR より十分早く中断されたことも確認する。
+        private static void AssertCanceledAfterOpen(Exception? ex, CancellationTokenSource cts, Stopwatch stopwatch, ConnectionRecordingFactory factory)
+        {
+            Assert.True(ex is SqlException or OperationCanceledException, $"Unexpected exception: {ex?.ToString() ?? "(none)"}");
+            Assert.True(cts.IsCancellationRequested);
+            Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(5), $"The command was not interrupted early: {stopwatch.Elapsed}");
+            Assert.Equal(ConnectionState.Closed, factory.LastConnection!.State);
         }
     }
 }

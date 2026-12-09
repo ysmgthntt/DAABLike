@@ -209,11 +209,15 @@ namespace DAABLike.Tests
 
             public DbConnection? LastConnection { get; private set; }
 
+            // 接続を作ったときに呼ばれる処理。接続のイベントを購読する場合などに使う。
+            public Action<DbConnection>? ConnectionCreated { get; set; }
+
             public override DbConnection CreateConnection()
             {
                 var connection = new SqlConnection();
                 CreatedConnectionCount++;
                 LastConnection = connection;
+                ConnectionCreated?.Invoke(connection);
                 return connection;
             }
 
