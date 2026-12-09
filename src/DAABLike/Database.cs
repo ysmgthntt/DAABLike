@@ -416,6 +416,9 @@ namespace DAABLike
 
         #region ExecuteReader
 
+        // TODO(v2): 非同期版とそろえて、同期版の ExecuteReader も DbDataReader を返すようにするか検討する。
+        // DbDataReader は IDataReader を実装しているためソース互換はほぼ保てるが、今変更するとバイナリ互換が崩れるため、次のメジャーバージョンで検討する。
+
         /// <summary>
         /// Executes the specified command and returns a data reader.
         /// </summary>
