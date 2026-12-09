@@ -101,7 +101,8 @@ namespace DAABLike
         {
             ArgumentNullException.ThrowIfNull(command);
 
-            var param = _dbProviderFactory.CreateParameter()!;
+            var param = _dbProviderFactory.CreateParameter()
+                ?? throw new NotSupportedException($"{_dbProviderFactory.GetType().Name} does not support creating parameters.");
             param.ParameterName = name;
             param.DbType = dbType;
             param.Size = size;
@@ -151,7 +152,8 @@ namespace DAABLike
         {
             ArgumentException.ThrowIfNullOrEmpty(commandText);
 
-            var command = _dbProviderFactory.CreateCommand()!;
+            var command = _dbProviderFactory.CreateCommand()
+                ?? throw new NotSupportedException($"{_dbProviderFactory.GetType().Name} does not support creating commands.");
             command.CommandType = commandType;
             command.CommandText = commandText;
             return command;
@@ -164,7 +166,8 @@ namespace DAABLike
         /// <returns>A new, unopened database connection.</returns>
         public DbConnection CreateConnection()
         {
-            var connection = _dbProviderFactory.CreateConnection()!;
+            var connection = _dbProviderFactory.CreateConnection()
+                ?? throw new NotSupportedException($"{_dbProviderFactory.GetType().Name} does not support creating connections.");
             connection.ConnectionString = _connectionString;
             return connection;
         }
@@ -636,7 +639,9 @@ namespace DAABLike
         /// Creates a database adapter.
         /// </summary>
         /// <returns>A new database adapter.</returns>
-        public DbDataAdapter GetDataAdapter() => _dbProviderFactory.CreateDataAdapter()!;
+        public DbDataAdapter GetDataAdapter()
+            => _dbProviderFactory.CreateDataAdapter()
+                ?? throw new NotSupportedException($"{_dbProviderFactory.GetType().Name} does not support creating data adapters.");
 
         /// <summary>
         /// Gets the value of the specified parameter from the command.

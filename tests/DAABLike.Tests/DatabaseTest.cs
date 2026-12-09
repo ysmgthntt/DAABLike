@@ -262,6 +262,24 @@ namespace DAABLike.Tests
             Assert.False(db.SupportsParameterDiscovery);
         }
 
+        [Fact]
+        public void UnsupportedProviderFactory()
+        {
+            // CreateXxx が null を返すプロバイダーでは、NullReferenceException ではなく NotSupportedException になる。
+            var db = new Database("test", new EmptyFactory());
+            Assert.Throws<NotSupportedException>(() => db.CreateConnection());
+            Assert.Throws<NotSupportedException>(() => db.GetSqlStringCommand("SELECT 1"));
+            Assert.Throws<NotSupportedException>(() => db.GetDataAdapter());
+
+            using var command = new SqlCommand();
+            Assert.Throws<NotSupportedException>(() => db.AddInParameter(command, "@p", DbType.Int32, 1));
+        }
+
+        // CreateXxx を何も実装しない（すべて null を返す）プロバイダー。
+        private sealed class EmptyFactory : DbProviderFactory
+        {
+        }
+
         // DeriveParameters が DbCommand ではない型を受け取る（パラメーター探索に対応しない）プロバイダー。
         private sealed class NonCommandDeriveParametersFactory : DbProviderFactory
         {
