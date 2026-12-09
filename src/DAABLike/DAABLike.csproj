@@ -21,6 +21,17 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>ADO.NET;Database;daab</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReleaseNotes>
+Changes:
+- On .NET, the public DatabaseProviderFactory constructors are marked obsolete. Use DatabaseProviderFactory.Builder() instead.
+- UpdateBehavior.Continue now uses DbDataAdapter.ContinueUpdateOnError, so row errors contain the provider's error message.
+- UpdateDataSet with UpdateBehavior.Transactional no longer starts a new transaction inside an ambient TransactionScope.
+- AssignParameters now requires a stored procedure command.
+- NotSupportedException is thrown when the provider factory cannot create a connection, command, parameter, or data adapter.
+
+Fixes:
+- Fixed various bugs and improved overall robustness, including connection handling, parameter caching, and thread safety.
+    </PackageReleaseNotes>
   </PropertyGroup>
 
   <ItemGroup>
