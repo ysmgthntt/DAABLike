@@ -1035,7 +1035,7 @@ namespace DAABLike
             ArgumentException.ThrowIfNullOrEmpty(tableName);
             ArgumentNullException.ThrowIfNull(dataSet);
             if (insertCommand is null && updateCommand is null && deleteCommand is null)
-                throw new ArgumentException("At least one command must be specified.");
+                throw new ArgumentException($"At least one of {nameof(insertCommand)}, {nameof(updateCommand)}, or {nameof(deleteCommand)} must be specified.");
 
             return dataSet.Tables[tableName]
                 ?? throw new ArgumentException($"The table '{tableName}' does not exist in the data set.", nameof(tableName));

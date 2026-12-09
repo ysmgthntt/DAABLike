@@ -110,7 +110,7 @@
             if (!throwIfSet)
                 _factory = factory;
             else if (Interlocked.CompareExchange(ref _factory, factory, null) is not null)
-                throw new InvalidOperationException("Already set.");
+                throw new InvalidOperationException("The database provider factory has already been set.");
         }
     }
 }
