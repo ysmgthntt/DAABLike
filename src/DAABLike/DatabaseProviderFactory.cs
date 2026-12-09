@@ -21,6 +21,10 @@
         /// On .NET Framework, the connection strings are read from the application's configuration file (<c>app.config</c>),
         /// and <c>DefaultConnection</c> is used as the default connection string name.
         /// </remarks>
+#if !NETFRAMEWORK
+        // .NET では app.config を読まないため、登録が空のインスタンスしか作れない。
+        [Obsolete("On .NET, this constructor creates a factory with no database configurations. Use DatabaseProviderFactory.Builder() instead.")]
+#endif
         public DatabaseProviderFactory() : this("DefaultConnection") { }
 
         /// <summary>
@@ -30,6 +34,10 @@
         /// <remarks>
         /// On .NET Framework, the connection strings are read from the application's configuration file (<c>app.config</c>).
         /// </remarks>
+#if !NETFRAMEWORK
+        // .NET では app.config を読まないため、登録が空のインスタンスしか作れない。
+        [Obsolete("On .NET, this constructor creates a factory with no database configurations. Use DatabaseProviderFactory.Builder() instead.")]
+#endif
         public DatabaseProviderFactory(string defaultName)
         {
             ArgumentException.ThrowIfNullOrEmpty(defaultName);

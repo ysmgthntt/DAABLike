@@ -1,4 +1,7 @@
-﻿namespace DAABLike.Tests
+﻿// .NET では public コンストラクターが Obsolete だが、その動作を確認するため警告を抑制する。
+#pragma warning disable CS0618
+
+namespace DAABLike.Tests
 {
     public class DatabaseProviderFactoryTest
     {
