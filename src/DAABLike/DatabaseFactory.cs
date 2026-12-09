@@ -12,28 +12,21 @@
     /// </remarks>
     public static class DatabaseFactory
     {
-        private static IDatabaseProviderFactory? _factory;
+        // 複数スレッドから設定・取得されても、確認と設定が分かれないように Interlocked で更新する。
+        private static volatile IDatabaseProviderFactory? _factory;
 
         /// <summary>
         /// Creates a <see cref="Database"/> instance using the default database configuration.
         /// </summary>
         /// <returns>A database instance.</returns>
-        public static Database CreateDatabase()
-        {
-            _factory ??= new DatabaseProviderFactory();
-            return _factory.CreateDefault();
-        }
+        public static Database CreateDatabase() => GetFactory().CreateDefault();
 
         /// <summary>
         /// Creates a <see cref="Database"/> instance using the specified database configuration.
         /// </summary>
         /// <param name="name">The name of the database configuration to use.</param>
         /// <returns>A database instance.</returns>
-        public static Database CreateDatabase(string name)
-        {
-            _factory ??= new DatabaseProviderFactory();
-            return _factory.Create(name);
-        }
+        public static Database CreateDatabase(string name) => GetFactory().Create(name);
 
         /// <summary>
         /// Sets the database provider factory to use when creating database instances.
@@ -47,10 +40,7 @@
         {
             ArgumentNullException.ThrowIfNull(factory);
 
-            if (throwIfSet && _factory is not null)
-                throw new InvalidOperationException("Already set.");
-
-            _factory = factory;
+            SetFactory(factory, throwIfSet);
         }
 
         /// <summary>
@@ -67,10 +57,7 @@
             ArgumentNullException.ThrowIfNull(createDefaultDatabase);
             ArgumentNullException.ThrowIfNull(createNamedDatabase);
 
-            if (throwIfSet && _factory is not null)
-                throw new InvalidOperationException("Already set.");
-
-            _factory = new FuncFactory(createDefaultDatabase, createNamedDatabase);
+            SetFactory(new FuncFactory(createDefaultDatabase, createNamedDatabase), throwIfSet);
         }
 
         private sealed class FuncFactory(Func<Database> createDefaultDatabase, Func<string, Database> createNamedDatabase) : IDatabaseProviderFactory
@@ -89,6 +76,25 @@
         public static void ClearDatabaseProviderFactory()
         {
             _factory = null;
+        }
+
+        private static IDatabaseProviderFactory GetFactory()
+        {
+            var factory = _factory;
+            if (factory is not null)
+                return factory;
+
+            // 同時に作成された場合は、先に設定された方を使う。
+            var created = new DatabaseProviderFactory();
+            return Interlocked.CompareExchange(ref _factory, created, null) ?? created;
+        }
+
+        private static void SetFactory(IDatabaseProviderFactory factory, bool throwIfSet)
+        {
+            if (!throwIfSet)
+                _factory = factory;
+            else if (Interlocked.CompareExchange(ref _factory, factory, null) is not null)
+                throw new InvalidOperationException("Already set.");
         }
     }
 }
