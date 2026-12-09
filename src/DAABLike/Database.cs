@@ -1126,14 +1126,14 @@ namespace DAABLike
         /// <param name="transaction">The transaction in which to execute the command.</param>
         /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
         /// <returns>A task representing the asynchronous operation. The task result contains the number of rows affected.</returns>
-        public Task<int> ExecuteNonQueryAsync(DbCommand command, DbTransaction transaction, CancellationToken cancellationToken = default)
+        public async Task<int> ExecuteNonQueryAsync(DbCommand command, DbTransaction transaction, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(command);
             ArgumentNullException.ThrowIfNull(transaction);
 
             command.Connection = transaction.Connection;
             command.Transaction = transaction;
-            return command.ExecuteNonQueryAsync(cancellationToken);
+            return await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -1302,14 +1302,14 @@ namespace DAABLike
         /// <param name="transaction">The transaction in which to execute the command.</param>
         /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
         /// <returns>A task representing the asynchronous operation. The task result contains a data reader with the query results.</returns>
-        public Task<DbDataReader> ExecuteReaderAsync(DbCommand command, DbTransaction transaction, CancellationToken cancellationToken = default)
+        public async Task<DbDataReader> ExecuteReaderAsync(DbCommand command, DbTransaction transaction, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(command);
             ArgumentNullException.ThrowIfNull(transaction);
 
             command.Connection = transaction.Connection;
             command.Transaction = transaction;
-            return command.ExecuteReaderAsync(cancellationToken);
+            return await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -1483,14 +1483,14 @@ namespace DAABLike
         /// A task representing the asynchronous operation. The task result contains the first column of the first row in the result set, or <see langword="null"/> if the result set is empty.
         /// Returns <see cref="System.DBNull.Value"/> if the value is a database null.
         /// </returns>
-        public Task<object?> ExecuteScalarAsync(DbCommand command, DbTransaction transaction, CancellationToken cancellationToken = default)
+        public async Task<object?> ExecuteScalarAsync(DbCommand command, DbTransaction transaction, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(command);
             ArgumentNullException.ThrowIfNull(transaction);
 
             command.Connection = transaction.Connection;
             command.Transaction = transaction;
-            return command.ExecuteScalarAsync(cancellationToken);
+            return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>

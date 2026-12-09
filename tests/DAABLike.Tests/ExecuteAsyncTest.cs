@@ -412,6 +412,31 @@ namespace DAABLike.Tests
         }
 
         [Fact]
+        public async Task TransactionOverloadsReturnArgumentExceptionInTask()
+        {
+            // 他の非同期メソッドと同じく、引数の例外も呼び出し時ではなく Task から発生する。
+            var db = new Database(ConnectionString, SqlClientFactory.Instance);
+            DbCommand nullCommand = null!;
+            DbTransaction nullTrans = null!;
+            using var command = new SqlCommand();
+
+            var nonQueryTask = db.ExecuteNonQueryAsync(nullCommand, nullTrans, TestContext.Current.CancellationToken);
+            await Assert.ThrowsAsync<ArgumentNullException>("command", () => nonQueryTask);
+            nonQueryTask = db.ExecuteNonQueryAsync(command, nullTrans, TestContext.Current.CancellationToken);
+            await Assert.ThrowsAsync<ArgumentNullException>("transaction", () => nonQueryTask);
+
+            var readerTask = db.ExecuteReaderAsync(nullCommand, nullTrans, TestContext.Current.CancellationToken);
+            await Assert.ThrowsAsync<ArgumentNullException>("command", () => readerTask);
+            readerTask = db.ExecuteReaderAsync(command, nullTrans, TestContext.Current.CancellationToken);
+            await Assert.ThrowsAsync<ArgumentNullException>("transaction", () => readerTask);
+
+            var scalarTask = db.ExecuteScalarAsync(nullCommand, nullTrans, TestContext.Current.CancellationToken);
+            await Assert.ThrowsAsync<ArgumentNullException>("command", () => scalarTask);
+            scalarTask = db.ExecuteScalarAsync(command, nullTrans, TestContext.Current.CancellationToken);
+            await Assert.ThrowsAsync<ArgumentNullException>("transaction", () => scalarTask);
+        }
+
+        [Fact]
         public async Task ExecuteReaderAsyncClosesConnectionOnError()
         {
             var factory = new ConnectionRecordingFactory();
