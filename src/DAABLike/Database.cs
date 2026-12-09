@@ -943,7 +943,11 @@ namespace DAABLike
         /// <param name="updateCommand">The command to execute for updating existing rows, or <see langword="null"/> if no update operation is required.</param>
         /// <param name="deleteCommand">The command to execute for deleting rows, or <see langword="null"/> if no delete operation is required.</param>
         /// <param name="updateBehavior">The behavior to apply when an error occurs during the update.</param>
-        /// <param name="updateBatchSize">The batch size to use for the update operation, or <see langword="null"/> to use the default value.</param>
+        /// <param name="updateBatchSize">
+        /// The batch size to use for the update operation, or <see langword="null"/> to use the default value.
+        /// If specified, the <see cref="System.Data.Common.DbCommand.UpdatedRowSource"/> of each specified command
+        /// is set to <see cref="System.Data.UpdateRowSource.None"/>.
+        /// </param>
         /// <returns>The number of rows successfully updated in the database.</returns>
         public int UpdateDataSet(DataSet dataSet, string tableName, DbCommand? insertCommand, DbCommand? updateCommand, DbCommand? deleteCommand, UpdateBehavior updateBehavior, int? updateBatchSize)
         {
@@ -991,7 +995,11 @@ namespace DAABLike
         /// <param name="updateCommand">The command to execute for updating existing rows, or <see langword="null"/> if no update operation is required.</param>
         /// <param name="deleteCommand">The command to execute for deleting rows, or <see langword="null"/> if no delete operation is required.</param>
         /// <param name="transaction">The transaction in which to execute the update operations.</param>
-        /// <param name="updateBatchSize">The batch size to use for the update operation, or <see langword="null"/> to use the default value.</param>
+        /// <param name="updateBatchSize">
+        /// The batch size to use for the update operation, or <see langword="null"/> to use the default value.
+        /// If specified, the <see cref="System.Data.Common.DbCommand.UpdatedRowSource"/> of each specified command
+        /// is set to <see cref="System.Data.UpdateRowSource.None"/>.
+        /// </param>
         /// <returns>The number of rows successfully updated in the database.</returns>
         public int UpdateDataSet(DataSet dataSet, string tableName, DbCommand? insertCommand, DbCommand? updateCommand, DbCommand? deleteCommand, DbTransaction transaction, int? updateBatchSize)
         {
