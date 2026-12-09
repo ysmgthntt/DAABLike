@@ -66,6 +66,10 @@ namespace DAABLike
         /// </summary>
         /// <returns>A database provider factory configured with the registered database configurations.</returns>
         public DatabaseProviderFactory Build()
-            => new DatabaseProviderFactory("", new Dictionary<string, DatabaseRegistration>(_databaseRegistrations));
+        {
+            // RegisterDefault を呼ばなかった場合は、既定の構成がないことを null で表す。
+            var defaultName = _databaseRegistrations.ContainsKey("") ? "" : null;
+            return new DatabaseProviderFactory(defaultName, new Dictionary<string, DatabaseRegistration>(_databaseRegistrations));
+        }
     }
 }

@@ -11,7 +11,8 @@
     /// </remarks>
     public sealed class DatabaseProviderFactory : IDatabaseProviderFactory
     {
-        private readonly string _defaultName;
+        // null は既定の構成がない（Builder で RegisterDefault を呼ばなかった）ことを表す。
+        private readonly string? _defaultName;
         private readonly Dictionary<string, DatabaseRegistration> _databaseRegistrations;
 
         /// <summary>
@@ -50,7 +51,7 @@
 #endif
         }
 
-        internal DatabaseProviderFactory(string defaultName, Dictionary<string, DatabaseRegistration> databaseRegistrations)
+        internal DatabaseProviderFactory(string? defaultName, Dictionary<string, DatabaseRegistration> databaseRegistrations)
         {
             _defaultName = defaultName;
             _databaseRegistrations = databaseRegistrations;
@@ -60,7 +61,12 @@
         /// Creates a <see cref="Database"/> instance using the default database configuration.
         /// </summary>
         /// <returns>A database instance configured with the default database configuration.</returns>
-        public Database CreateDefault() => Create(_defaultName);
+        public Database CreateDefault()
+        {
+            if (_defaultName is null)
+                throw new InvalidOperationException($"The default database configuration is not registered. Call {nameof(DatabaseProviderFactoryBuilder)}.{nameof(DatabaseProviderFactoryBuilder.RegisterDefault)} to register it.");
+            return Create(_defaultName);
+        }
 
         /// <summary>
         /// Creates a <see cref="Database"/> instance using the specified name.

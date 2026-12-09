@@ -75,6 +75,19 @@ namespace DAABLike.Tests
         }
 
         [Fact]
+        public void CreateDefaultWithoutRegisterDefault()
+        {
+            var factory = new DatabaseProviderFactoryBuilder()
+                .Register("Named1", "Named1Connection", SqlClientFactory.Instance)
+                .Build();
+
+            // 空文字の名前ではなく、既定の構成が未登録であることを示すメッセージにする。
+            var ex = Assert.Throws<InvalidOperationException>(factory.CreateDefault);
+            Assert.Contains("default database configuration", ex.Message);
+            Assert.DoesNotContain("''", ex.Message);
+        }
+
+        [Fact]
         public void RegisterException()
         {
             var builder = new DatabaseProviderFactoryBuilder();
