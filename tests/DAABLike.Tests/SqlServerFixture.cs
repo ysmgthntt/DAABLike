@@ -104,6 +104,18 @@ BEGIN
 END;
 ";
             await command.ExecuteNonQueryAsync();
+
+            command.CommandText = @"
+CREATE PROCEDURE GetTestDataOutput(@Id INT, @Value NVARCHAR(10) OUTPUT)
+AS
+BEGIN
+  SELECT @Value = Value
+    FROM TestTable
+   WHERE Id = @Id;
+  RETURN @Id * 10;
+END;
+";
+            await command.ExecuteNonQueryAsync();
         }
 
 

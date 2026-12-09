@@ -452,6 +452,33 @@ namespace DAABLike.Tests
             Assert.Throws<ArgumentNullException>("transaction", () => db.ExecuteNonQuery(nullTrans, CommandType.Text, "SELECT 1"));
         }
 
+        // 出力パラメーターと戻り値は、実行後に GetParameterValue で取得できる。
+
+        [Fact]
+        public void ExecuteNonQueryOutputParameter()
+        {
+            var db = new Database(ConnectionString, SqlClientFactory.Instance);
+            using var command = db.GetStoredProcCommand("GetTestDataOutput");
+            db.AddInParameter(command, "@Id", DbType.Int32, 2);
+            db.AddOutParameter(command, "@Value", DbType.String, 10);
+            db.AddParameter(command, "@RETURN_VALUE", DbType.Int32, ParameterDirection.ReturnValue, null, DataRowVersion.Default, null);
+            db.ExecuteNonQuery(command);
+            Assert.Equal("Val2", db.GetParameterValue(command, "@Value"));
+            Assert.Equal(20, db.GetParameterValue(command, "@RETURN_VALUE"));
+        }
+
+        [Fact]
+        public void ExecuteNonQueryDiscoveredOutputParameter()
+        {
+            // SQL Server は OUTPUT パラメーターを InputOutput として返すため、AssignParameters では値の指定が必要になる。
+            var db = new Database(ConnectionString, SqlClientFactory.Instance);
+            using var command = db.GetStoredProcCommand("GetTestDataOutput", 2, null);
+            Assert.Equal(ParameterDirection.InputOutput, command.Parameters["@Value"].Direction);
+            db.ExecuteNonQuery(command);
+            Assert.Equal("Val2", db.GetParameterValue(command, "@Value"));
+            Assert.Equal(20, db.GetParameterValue(command, "@RETURN_VALUE"));
+        }
+
         // 接続を自分で開くオーバーロードは、実行後（Reader は破棄後）に接続を閉じる。
         // トランザクションを受け取るオーバーロードは、呼び出し元の接続を閉じない。
 

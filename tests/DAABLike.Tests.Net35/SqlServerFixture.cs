@@ -120,6 +120,20 @@ BEGIN
 END;
 ";
             command.ExecuteNonQuery();
+
+            command.CommandText = "DROP PROCEDURE IF EXISTS GetTestDataOutput";
+            command.ExecuteNonQuery();
+            command.CommandText = @"
+CREATE PROCEDURE GetTestDataOutput(@Id INT, @Value NVARCHAR(10) OUTPUT)
+AS
+BEGIN
+  SELECT @Value = Value
+    FROM TestTable
+   WHERE Id = @Id;
+  RETURN @Id * 10;
+END;
+";
+            command.ExecuteNonQuery();
         }
 
         public void Dispose()

@@ -437,6 +437,17 @@ namespace DAABLike.Tests
             await Assert.ThrowsAsync<ArgumentNullException>("transaction", () => scalarTask);
         }
 
+        [Fact]
+        public async Task ExecuteNonQueryAsyncOutputParameter()
+        {
+            // 出力パラメーターと戻り値は、非同期の実行が完了した後に取得できる。
+            var db = new Database(ConnectionString, SqlClientFactory.Instance);
+            using var command = db.GetStoredProcCommand("GetTestDataOutput", 2, null);
+            await db.ExecuteNonQueryAsync(command, TestContext.Current.CancellationToken);
+            Assert.Equal("Val2", db.GetParameterValue(command, "@Value"));
+            Assert.Equal(20, db.GetParameterValue(command, "@RETURN_VALUE"));
+        }
+
         // 接続を自分で開くオーバーロードは、実行後（Reader は破棄後）に接続を閉じる。
         // トランザクションを受け取るオーバーロードは、呼び出し元の接続を閉じない。
 
