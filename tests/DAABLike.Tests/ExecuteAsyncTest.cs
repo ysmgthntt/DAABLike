@@ -437,6 +437,96 @@ namespace DAABLike.Tests
             await Assert.ThrowsAsync<ArgumentNullException>("transaction", () => scalarTask);
         }
 
+        // 接続を自分で開くオーバーロードは、実行後（Reader は破棄後）に接続を閉じる。
+        // トランザクションを受け取るオーバーロードは、呼び出し元の接続を閉じない。
+
+        [Fact]
+        public async Task ExecuteNonQueryAsyncClosesConnection()
+        {
+            var ct = TestContext.Current.CancellationToken;
+            using var command = new SqlCommand("SELECT 1");
+            // 1
+            await AssertClosesConnectionAsync(db => db.ExecuteNonQueryAsync(command, ct));
+            // 3
+            await AssertClosesConnectionAsync(db => db.ExecuteNonQueryAsync("GetTestData", ct, 1));
+            // 5
+            await AssertClosesConnectionAsync(db => db.ExecuteNonQueryAsync(CommandType.Text, "SELECT 1", ct));
+            // 7
+            await AssertClosesConnectionAsync(db => db.ExecuteNonQueryAsync("GetTestData", 1));
+        }
+
+        [Fact]
+        public async Task ExecuteScalarAsyncClosesConnection()
+        {
+            var ct = TestContext.Current.CancellationToken;
+            using var command = new SqlCommand("SELECT 1");
+            // 1
+            await AssertClosesConnectionAsync(db => db.ExecuteScalarAsync(command, ct));
+            // 3
+            await AssertClosesConnectionAsync(db => db.ExecuteScalarAsync("GetTestData", ct, 1));
+            // 5
+            await AssertClosesConnectionAsync(db => db.ExecuteScalarAsync(CommandType.Text, "SELECT 1", ct));
+            // 7
+            await AssertClosesConnectionAsync(db => db.ExecuteScalarAsync("GetTestData", 1));
+        }
+
+        [Fact]
+        public async Task ExecuteReaderAsyncClosesConnectionOnDispose()
+        {
+            var ct = TestContext.Current.CancellationToken;
+            using var command = new SqlCommand("SELECT 1");
+            // 1
+            await AssertReaderClosesConnectionAsync(db => db.ExecuteReaderAsync(command, ct));
+            // 3
+            await AssertReaderClosesConnectionAsync(db => db.ExecuteReaderAsync("GetTestData", ct, 1));
+            // 5
+            await AssertReaderClosesConnectionAsync(db => db.ExecuteReaderAsync(CommandType.Text, "SELECT 1", ct));
+            // 7
+            await AssertReaderClosesConnectionAsync(db => db.ExecuteReaderAsync("GetTestData", 1));
+        }
+
+        [Fact]
+        public async Task ExecuteReaderAsyncWithTransactionKeepsConnectionOpen()
+        {
+            var ct = TestContext.Current.CancellationToken;
+            var db = new Database(ConnectionString, SqlClientFactory.Instance);
+            using var connection = new SqlConnection(ConnectionString);
+            await connection.OpenAsync(ct);
+            using var trans = connection.BeginTransaction();
+            using var command = new SqlCommand("SELECT 1");
+            // 2
+            (await db.ExecuteReaderAsync(command, trans, ct)).Dispose();
+            Assert.Equal(ConnectionState.Open, connection.State);
+            // 4
+            (await db.ExecuteReaderAsync(trans, "GetTestData", ct, 1)).Dispose();
+            Assert.Equal(ConnectionState.Open, connection.State);
+            // 6
+            (await db.ExecuteReaderAsync(trans, CommandType.Text, "SELECT 1", ct)).Dispose();
+            Assert.Equal(ConnectionState.Open, connection.State);
+            // 8
+            (await db.ExecuteReaderAsync(trans, "GetTestData", 1)).Dispose();
+            Assert.Equal(ConnectionState.Open, connection.State);
+        }
+
+        // 新しい Database で実行し、実行に使った接続（最後に作られた接続）が閉じられていることを確認する。
+        private async Task AssertClosesConnectionAsync(Func<Database, Task> executeAsync)
+        {
+            var factory = new ConnectionRecordingFactory();
+            await executeAsync(new Database(ConnectionString, factory));
+            Assert.Equal(ConnectionState.Closed, factory.LastConnection!.State);
+        }
+
+        // Reader を読める間は接続が開いており、Reader を破棄すると接続が閉じられることを確認する。
+        private async Task AssertReaderClosesConnectionAsync(Func<Database, Task<DbDataReader>> executeReaderAsync)
+        {
+            var factory = new ConnectionRecordingFactory();
+            var reader = await executeReaderAsync(new Database(ConnectionString, factory));
+            var connection = factory.LastConnection!;
+            Assert.Equal(ConnectionState.Open, connection.State);
+            reader.Dispose();
+            Assert.Equal(ConnectionState.Closed, connection.State);
+        }
+
         [Fact]
         public async Task ExecuteReaderAsyncClosesConnectionOnError()
         {

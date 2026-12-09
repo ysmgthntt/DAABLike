@@ -452,6 +452,83 @@ namespace DAABLike.Tests
             Assert.Throws<ArgumentNullException>("transaction", () => db.ExecuteNonQuery(nullTrans, CommandType.Text, "SELECT 1"));
         }
 
+        // 接続を自分で開くオーバーロードは、実行後（Reader は破棄後）に接続を閉じる。
+        // トランザクションを受け取るオーバーロードは、呼び出し元の接続を閉じない。
+
+        [Fact]
+        public void ExecuteNonQueryClosesConnection()
+        {
+            using var command = new SqlCommand("SELECT 1");
+            // 1
+            AssertClosesConnection(db => db.ExecuteNonQuery(command));
+            // 3
+            AssertClosesConnection(db => db.ExecuteNonQuery("GetTestData", 1));
+            // 5
+            AssertClosesConnection(db => db.ExecuteNonQuery(CommandType.Text, "SELECT 1"));
+        }
+
+        [Fact]
+        public void ExecuteScalarClosesConnection()
+        {
+            using var command = new SqlCommand("SELECT 1");
+            // 1
+            AssertClosesConnection(db => db.ExecuteScalar(command));
+            // 3
+            AssertClosesConnection(db => db.ExecuteScalar("GetTestData", 1));
+            // 5
+            AssertClosesConnection(db => db.ExecuteScalar(CommandType.Text, "SELECT 1"));
+        }
+
+        [Fact]
+        public void ExecuteReaderClosesConnectionOnDispose()
+        {
+            using var command = new SqlCommand("SELECT 1");
+            // 1
+            AssertReaderClosesConnection(db => db.ExecuteReader(command));
+            // 3
+            AssertReaderClosesConnection(db => db.ExecuteReader("GetTestData", 1));
+            // 5
+            AssertReaderClosesConnection(db => db.ExecuteReader(CommandType.Text, "SELECT 1"));
+        }
+
+        [Fact]
+        public void ExecuteReaderWithTransactionKeepsConnectionOpen()
+        {
+            var db = new Database(ConnectionString, SqlClientFactory.Instance);
+            using var connection = new SqlConnection(ConnectionString);
+            connection.Open();
+            using var trans = connection.BeginTransaction();
+            using var command = new SqlCommand("SELECT 1");
+            // 2
+            db.ExecuteReader(command, trans).Dispose();
+            Assert.Equal(ConnectionState.Open, connection.State);
+            // 4
+            db.ExecuteReader(trans, "GetTestData", 1).Dispose();
+            Assert.Equal(ConnectionState.Open, connection.State);
+            // 6
+            db.ExecuteReader(trans, CommandType.Text, "SELECT 1").Dispose();
+            Assert.Equal(ConnectionState.Open, connection.State);
+        }
+
+        // 新しい Database で実行し、実行に使った接続（最後に作られた接続）が閉じられていることを確認する。
+        private void AssertClosesConnection(Action<Database> execute)
+        {
+            var factory = new ConnectionRecordingFactory();
+            execute(new Database(ConnectionString, factory));
+            Assert.Equal(ConnectionState.Closed, factory.LastConnection!.State);
+        }
+
+        // Reader を読める間は接続が開いており、Reader を破棄すると接続が閉じられることを確認する。
+        private void AssertReaderClosesConnection(Func<Database, IDataReader> executeReader)
+        {
+            var factory = new ConnectionRecordingFactory();
+            var reader = executeReader(new Database(ConnectionString, factory));
+            var connection = factory.LastConnection!;
+            Assert.Equal(ConnectionState.Open, connection.State);
+            reader.Dispose();
+            Assert.Equal(ConnectionState.Closed, connection.State);
+        }
+
         [Fact]
         public void ExecuteReaderClosesConnectionOnError()
         {
