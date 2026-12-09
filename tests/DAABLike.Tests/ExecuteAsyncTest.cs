@@ -7,6 +7,19 @@ namespace DAABLike.Tests
 {
     partial class DatabaseAccessTest
     {
+        // テスト名の末尾と「// 1」などのコメントの番号は、確認するオーバーロードを表す。
+        // ExecuteNonQueryAsync / ExecuteReaderAsync / ExecuteScalarAsync で共通。
+        // 1〜6 は同期版（ExecuteTest.cs）と同じ並びで、トークンを受け取る。7・8 はトークンを受け取らない。
+        // Database.cs に書かれている順とは異なる。
+        //   1: (command, cancellationToken)
+        //   2: (command, transaction, cancellationToken)
+        //   3: (storedProcedureName, cancellationToken, parameterValues)
+        //   4: (transaction, storedProcedureName, cancellationToken, parameterValues)
+        //   5: (commandType, commandText, cancellationToken)
+        //   6: (transaction, commandType, commandText, cancellationToken)
+        //   7: (storedProcedureName, parameterValues)
+        //   8: (transaction, storedProcedureName, parameterValues)
+
         [Fact]
         public async Task ExecuteNonQueryAsync1()
         {
@@ -229,7 +242,7 @@ namespace DAABLike.Tests
         }
 
         [Fact]
-        public async Task ExecuteReader6Async()
+        public async Task ExecuteReaderAsync6()
         {
             var db = new Database(ConnectionString, SqlClientFactory.Instance);
             using var connection = new SqlConnection(ConnectionString);

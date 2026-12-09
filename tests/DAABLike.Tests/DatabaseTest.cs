@@ -33,6 +33,13 @@ namespace DAABLike.Tests
             Assert.Equal(SqlClientFactory.Instance, db.DbProviderFactory);
         }
 
+        // AddInParameter / AddParameter のテスト名の番号は、確認するオーバーロードを表す（Database.cs に書かれている順）。
+        //   AddInParameter 1: (command, name, dbType)
+        //   AddInParameter 2: (command, name, dbType, value)
+        //   AddInParameter 3: (command, name, dbType, sourceColumn, sourceVersion)
+        //   AddParameter   1: (command, name, dbType, size, direction, nullable, precision, scale, sourceColumn, sourceVersion, value)
+        //   AddParameter   2: (command, name, dbType, direction, sourceColumn, sourceVersion, value)
+
         [Fact]
         public void AddInParameter1()
         {

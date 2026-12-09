@@ -22,6 +22,15 @@ namespace DAABLike.Tests
             Assert.Equal("Val3", dt.Rows[2]["Value"]);
         }
 
+        // テスト名の末尾と「// 1」などのコメントの番号は、確認するオーバーロードを表す。
+        // ExecuteDataSet / ExecuteNonQuery / ExecuteReader / ExecuteScalar で共通。
+        //   1: (command)
+        //   2: (command, transaction)
+        //   3: (storedProcedureName, parameterValues)
+        //   4: (transaction, storedProcedureName, parameterValues)
+        //   5: (commandType, commandText)
+        //   6: (transaction, commandType, commandText)
+
         [Fact]
         public void ExecuteDataSet1()
         {

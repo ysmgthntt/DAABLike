@@ -55,6 +55,13 @@ namespace DAABLike.Tests
             Assert.Equal(expectedState, row.RowState);
         }
 
+        // テスト名の番号は、確認するオーバーロードを表す（Database.cs に書かれている順とは異なる）。
+        // 番号の後の Standard / Transactional / Continue は、渡す UpdateBehavior を表す。
+        //   1: (..., updateBehavior)
+        //   2: (..., updateBehavior, updateBatchSize)
+        //   3: (..., transaction)
+        //   4: (..., transaction, updateBatchSize)
+
         [Fact]
         public void UpdateDataSet1Standard()
         {

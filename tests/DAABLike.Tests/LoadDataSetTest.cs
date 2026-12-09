@@ -10,6 +10,16 @@ namespace DAABLike.Tests
 {
     partial class DatabaseAccessTest
     {
+        // テスト名の末尾と「// 1」などのコメントの番号は、確認するオーバーロードを表す。
+        //   1: (command, dataSet, tableName)
+        //   2: (command, dataSet, tableName, transaction)
+        //   3: (command, dataSet, tableNames)
+        //   4: (command, dataSet, tableNames, transaction)
+        //   5: (storedProcedureName, dataSet, tableNames, parameterValues)
+        //   6: (transaction, storedProcedureName, dataSet, tableNames, parameterValues)
+        //   7: (commandType, commandText, dataSet, tableNames)
+        //   8: (transaction, commandType, commandText, dataSet, tableNames)
+
         [Fact]
         public void LoadDataSet1()
         {
