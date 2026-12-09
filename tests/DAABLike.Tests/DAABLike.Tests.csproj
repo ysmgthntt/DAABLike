@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.2" />
+    <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
     <!-- Npgsql 9 以降は .NET Framework（netstandard2.0）に対応していないため、net472 では 8.x を使う。 -->
     <PackageReference Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework'" Include="Npgsql" Version="8.0.9" />
     <PackageReference Condition="'$(TargetFrameworkIdentifier)' != '.NETFramework'" Include="Npgsql" Version="11.0.0" />
