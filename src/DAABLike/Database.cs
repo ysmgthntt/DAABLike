@@ -210,9 +210,13 @@ namespace DAABLike
             if (parameters.Length != 1)
                 return null;
 
+            // DbCommand からキャストできない型を受け取る場合は、パラメーター探索に対応していないものとして扱う。
+            var targetParamType = parameters[0].ParameterType;
+            if (!typeof(DbCommand).IsAssignableFrom(targetParamType))
+                return null;
+
             // void CallDeriveParameters(DbCommand command) => XxxCommandBuilder.DeriveParameters((XxxCommand)command);
             var inputParam = Expression.Parameter(typeof(DbCommand), "command");
-            var targetParamType = parameters[0].ParameterType;
             var castParam = Expression.Convert(inputParam, targetParamType);
             var body = Expression.Call(mi, castParam);
             var lambda = Expression.Lambda<Action<DbCommand>>(body, inputParam);

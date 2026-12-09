@@ -255,6 +255,31 @@ namespace DAABLike.Tests
         }
 
         [Fact]
+        public void SupportsParameterDiscovery_NonCommandParameter()
+        {
+            // DbCommand からキャストできないため、例外にならずに未対応と判定される。
+            var db = new Database("test", new NonCommandDeriveParametersFactory());
+            Assert.False(db.SupportsParameterDiscovery);
+        }
+
+        // DeriveParameters が DbCommand ではない型を受け取る（パラメーター探索に対応しない）プロバイダー。
+        private sealed class NonCommandDeriveParametersFactory : DbProviderFactory
+        {
+            public override DbCommandBuilder CreateCommandBuilder() => new NonCommandDeriveParametersCommandBuilder();
+        }
+
+        private sealed class NonCommandDeriveParametersCommandBuilder : DbCommandBuilder
+        {
+            public static void DeriveParameters(string commandText) => throw new InvalidOperationException(commandText);
+
+            protected override void ApplyParameterInfo(DbParameter parameter, DataRow row, StatementType statementType, bool whereClause) { }
+            protected override string GetParameterName(int parameterOrdinal) => "@p" + parameterOrdinal;
+            protected override string GetParameterName(string parameterName) => "@" + parameterName;
+            protected override string GetParameterPlaceholder(int parameterOrdinal) => "@p" + parameterOrdinal;
+            protected override void SetRowUpdatingHandler(DbDataAdapter adapter) { }
+        }
+
+        [Fact]
         public void GetDataAdapter()
         {
             var db = new Database("test", SqlClientFactory.Instance);
