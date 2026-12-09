@@ -704,6 +704,9 @@ namespace DAABLike
         {
             ArgumentNullException.ThrowIfNull(command);
             ArgumentNullException.ThrowIfNull(parameterValues);
+            // パラメーターの探索で DB にアクセスする前に、ストアドプロシージャのコマンドであることを確認する。
+            if (command.CommandType != CommandType.StoredProcedure)
+                throw new InvalidOperationException($"The command type must be {nameof(CommandType.StoredProcedure)}.");
             // 取得したパラメーターは追加されるため、既存のパラメーターがあると重複する。
             if (command.Parameters.Count > 0)
                 throw new InvalidOperationException("The command already has parameters.");

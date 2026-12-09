@@ -146,6 +146,18 @@ namespace DAABLike.Tests
         }
 
         [Fact]
+        public void AssignParametersNotStoredProcedure()
+        {
+            var db = new Database(ConnectionString, SqlClientFactory.Instance);
+            using var command = new SqlCommand("GetTestTableData");
+            command.CommandType = CommandType.Text;
+            var ex = Assert.Throws<InvalidOperationException>(() => db.AssignParameters(command, [1, 4]));
+            Assert.Equal("The command type must be StoredProcedure.", ex.Message);
+            // パラメーターは追加されない。
+            Assert.Empty(command.Parameters);
+        }
+
+        [Fact]
         public void AssignParametersTwice()
         {
             var db = new Database(ConnectionString, SqlClientFactory.Instance);
