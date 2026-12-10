@@ -68,6 +68,10 @@ namespace DAABLike.Tests
             var ex = Assert.Throws<InvalidOperationException>(() => factory.Create("NoProviderConnection"));
             Assert.Contains("'NoProviderConnection'", ex.Message);
         }
+#else
+        // .NET では app.config の接続文字列を使わないため、テスト件数を net472 とそろえるための空のテスト。
+        [Fact]
+        public void CreateWithoutProviderName() { }
 #endif
     }
 }

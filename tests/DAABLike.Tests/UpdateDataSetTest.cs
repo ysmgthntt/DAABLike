@@ -55,6 +55,23 @@ namespace DAABLike.Tests
             Assert.Equal(expectedState, row.RowState);
         }
 
+        // Theory はテストランナーによって件数の数え方が異なるため、Fact の中で batchSize ごとに繰り返す。
+        // 失敗したときに、どの batchSize で失敗したかを例外のメッセージに残す。
+        private static void RunForEachBatchSize(Action<int> test)
+        {
+            foreach (int batchSize in new[] { 0, 1, 2, 10, 50, 100 })
+            {
+                try
+                {
+                    test(batchSize);
+                }
+                catch (Exception ex)
+                {
+                    throw new InvalidOperationException($"Failed with batchSize = {batchSize}.", ex);
+                }
+            }
+        }
+
         // テスト名の番号は、確認するオーバーロードを表す（Database.cs に書かれている順とは異なる）。
         // 番号の後の Standard / Transactional / Continue は、渡す UpdateBehavior を表す。
         //   1: (..., updateBehavior)
@@ -202,164 +219,149 @@ namespace DAABLike.Tests
             }
         }
 
-        [Theory]
-        [InlineData(0)]
-        [InlineData(1)]
-        [InlineData(2)]
-        [InlineData(10)]
-        [InlineData(50)]
-        [InlineData(100)]
-        public void UpdateDataSet2Standard(int batchSize)
-        {
-            var db = new Database(ConnectionString, SqlClientFactory.Instance);
-            string tableName = "UpdateTest2Standard";
-            PrepareUpdateTest(tableName, out var insertCommand, out var updateCommand, out var deleteCommand);
-            using (var ds = db.ExecuteDataSet(CommandType.Text, $"SELECT * FROM {tableName} ORDER BY Id"))
+        [Fact]
+        public void UpdateDataSet2Standard()
+            => RunForEachBatchSize(batchSize =>
             {
-                var dt = ds.Tables[0];
+                var db = new Database(ConnectionString, SqlClientFactory.Instance);
+                string tableName = "UpdateTest2Standard";
+                PrepareUpdateTest(tableName, out var insertCommand, out var updateCommand, out var deleteCommand);
+                using (var ds = db.ExecuteDataSet(CommandType.Text, $"SELECT * FROM {tableName} ORDER BY Id"))
+                {
+                    var dt = ds.Tables[0];
 
-                dt.Rows[1]["Value"] = "Val2Update";
-                dt.Rows[2].Delete();
+                    dt.Rows[1]["Value"] = "Val2Update";
+                    dt.Rows[2].Delete();
 
-                var newrow = dt.NewRow();
-                newrow["Id"] = 4;
-                newrow["Value"] = "Val4";
-                dt.Rows.Add(newrow);
+                    var newrow = dt.NewRow();
+                    newrow["Id"] = 4;
+                    newrow["Value"] = "Val4";
+                    dt.Rows.Add(newrow);
 
-                db.UpdateDataSet(ds, "Table", insertCommand, updateCommand, deleteCommand, UpdateBehavior.Standard, batchSize);
-            }
-            using (var ds = db.ExecuteDataSet(CommandType.Text, $"SELECT * FROM {tableName} ORDER BY Id"))
+                    db.UpdateDataSet(ds, "Table", insertCommand, updateCommand, deleteCommand, UpdateBehavior.Standard, batchSize);
+                }
+                using (var ds = db.ExecuteDataSet(CommandType.Text, $"SELECT * FROM {tableName} ORDER BY Id"))
+                {
+                    var dt = ds.Tables[0];
+
+                    Assert.Equal(3, dt.Rows.Count);
+
+                    Assert.Equal("Val2Update", dt.Rows[1]["Value"]);
+                    Assert.Equal(4, dt.Rows[2]["Id"]);
+                    Assert.Equal("Val4", dt.Rows[2]["Value"]);
+
+                    dt.Rows[0]["Value"] = "1234567890";
+                    dt.Rows[1]["Value"] = "12345678901";
+                    dt.Rows[2]["Value"] = "1234567890";
+                    Assert.Throws<SqlException>(() => db.UpdateDataSet(ds, "Table", insertCommand, updateCommand, deleteCommand, UpdateBehavior.Standard, batchSize));
+                }
+                using (var ds = db.ExecuteDataSet(CommandType.Text, $"SELECT * FROM {tableName} ORDER BY Id"))
+                {
+                    var dt = ds.Tables[0];
+
+                    //Assert.Equal("1234567890", dt.Rows[0]["Value"]);
+                    Assert.Equal("Val2Update", dt.Rows[1]["Value"]);
+                    //Assert.Equal("Val4", dt.Rows[2]["Value"]);
+                }
+            });
+
+        [Fact]
+        public void UpdateDataSet2Transactional()
+            => RunForEachBatchSize(batchSize =>
             {
-                var dt = ds.Tables[0];
+                var db = new Database(ConnectionString, SqlClientFactory.Instance);
+                string tableName = "UpdateTest2Transactional";
+                PrepareUpdateTest(tableName, out var insertCommand, out var updateCommand, out var deleteCommand);
+                using (var ds = db.ExecuteDataSet(CommandType.Text, $"SELECT * FROM {tableName} ORDER BY Id"))
+                {
+                    var dt = ds.Tables[0];
 
-                Assert.Equal(3, dt.Rows.Count);
+                    dt.Rows[1]["Value"] = "Val2Update";
+                    dt.Rows[2].Delete();
 
-                Assert.Equal("Val2Update", dt.Rows[1]["Value"]);
-                Assert.Equal(4, dt.Rows[2]["Id"]);
-                Assert.Equal("Val4", dt.Rows[2]["Value"]);
+                    var newrow = dt.NewRow();
+                    newrow["Id"] = 4;
+                    newrow["Value"] = "Val4";
+                    dt.Rows.Add(newrow);
 
-                dt.Rows[0]["Value"] = "1234567890";
-                dt.Rows[1]["Value"] = "12345678901";
-                dt.Rows[2]["Value"] = "1234567890";
-                Assert.Throws<SqlException>(() => db.UpdateDataSet(ds, "Table", insertCommand, updateCommand, deleteCommand, UpdateBehavior.Standard, batchSize));
-            }
-            using (var ds = db.ExecuteDataSet(CommandType.Text, $"SELECT * FROM {tableName} ORDER BY Id"))
+                    db.UpdateDataSet(ds, "Table", insertCommand, updateCommand, deleteCommand, UpdateBehavior.Transactional, batchSize);
+                }
+                using (var ds = db.ExecuteDataSet(CommandType.Text, $"SELECT * FROM {tableName} ORDER BY Id"))
+                {
+                    var dt = ds.Tables[0];
+
+                    Assert.Equal(3, dt.Rows.Count);
+
+                    Assert.Equal("Val2Update", dt.Rows[1]["Value"]);
+                    Assert.Equal(4, dt.Rows[2]["Id"]);
+                    Assert.Equal("Val4", dt.Rows[2]["Value"]);
+
+                    dt.Rows[0]["Value"] = "1234567890";
+                    dt.Rows[1]["Value"] = "12345678901";
+                    dt.Rows[2]["Value"] = "1234567890";
+                    Assert.Throws<SqlException>(() => db.UpdateDataSet(ds, "Table", insertCommand, updateCommand, deleteCommand, UpdateBehavior.Transactional, batchSize));
+                }
+                using (var ds = db.ExecuteDataSet(CommandType.Text, $"SELECT * FROM {tableName} ORDER BY Id"))
+                {
+                    var dt = ds.Tables[0];
+
+                    Assert.Equal("Val1", dt.Rows[0]["Value"]);
+                    Assert.Equal("Val2Update", dt.Rows[1]["Value"]);
+                    Assert.Equal("Val4", dt.Rows[2]["Value"]);
+                }
+            });
+
+        [Fact]
+        public void UpdateDataSet2Continue()
+            => RunForEachBatchSize(batchSize =>
             {
-                var dt = ds.Tables[0];
+                var db = new Database(ConnectionString, SqlClientFactory.Instance);
+                string tableName = "UpdateTest2Continue";
+                PrepareUpdateTest(tableName, out var insertCommand, out var updateCommand, out var deleteCommand);
+                using (var ds = db.ExecuteDataSet(CommandType.Text, $"SELECT * FROM {tableName} ORDER BY Id"))
+                {
+                    var dt = ds.Tables[0];
 
-                //Assert.Equal("1234567890", dt.Rows[0]["Value"]);
-                Assert.Equal("Val2Update", dt.Rows[1]["Value"]);
-                //Assert.Equal("Val4", dt.Rows[2]["Value"]);
-            }
-        }
+                    dt.Rows[1]["Value"] = "Val2Update";
+                    dt.Rows[2].Delete();
 
-        [Theory]
-        [InlineData(0)]
-        [InlineData(1)]
-        [InlineData(2)]
-        [InlineData(10)]
-        [InlineData(50)]
-        [InlineData(100)]
-        public void UpdateDataSet2Transactional(int batchSize)
-        {
-            var db = new Database(ConnectionString, SqlClientFactory.Instance);
-            string tableName = "UpdateTest2Transactional";
-            PrepareUpdateTest(tableName, out var insertCommand, out var updateCommand, out var deleteCommand);
-            using (var ds = db.ExecuteDataSet(CommandType.Text, $"SELECT * FROM {tableName} ORDER BY Id"))
-            {
-                var dt = ds.Tables[0];
+                    var newrow = dt.NewRow();
+                    newrow["Id"] = 4;
+                    newrow["Value"] = "Val4";
+                    dt.Rows.Add(newrow);
 
-                dt.Rows[1]["Value"] = "Val2Update";
-                dt.Rows[2].Delete();
+                    db.UpdateDataSet(ds, "Table", insertCommand, updateCommand, deleteCommand, UpdateBehavior.Continue, batchSize);
+                }
+                using (var ds = db.ExecuteDataSet(CommandType.Text, $"SELECT * FROM {tableName} ORDER BY Id"))
+                {
+                    var dt = ds.Tables[0];
 
-                var newrow = dt.NewRow();
-                newrow["Id"] = 4;
-                newrow["Value"] = "Val4";
-                dt.Rows.Add(newrow);
+                    Assert.Equal(3, dt.Rows.Count);
 
-                db.UpdateDataSet(ds, "Table", insertCommand, updateCommand, deleteCommand, UpdateBehavior.Transactional, batchSize);
-            }
-            using (var ds = db.ExecuteDataSet(CommandType.Text, $"SELECT * FROM {tableName} ORDER BY Id"))
-            {
-                var dt = ds.Tables[0];
+                    Assert.Equal("Val2Update", dt.Rows[1]["Value"]);
+                    Assert.Equal(4, dt.Rows[2]["Id"]);
+                    Assert.Equal("Val4", dt.Rows[2]["Value"]);
 
-                Assert.Equal(3, dt.Rows.Count);
+                    dt.Rows[0]["Value"] = "1234567890";
+                    dt.Rows[1]["Value"] = "12345678901";
+                    dt.Rows[2]["Value"] = "1234567890";
+                    int rowsAffected = db.UpdateDataSet(ds, "Table", insertCommand, updateCommand, deleteCommand, UpdateBehavior.Continue, batchSize);
 
-                Assert.Equal("Val2Update", dt.Rows[1]["Value"]);
-                Assert.Equal(4, dt.Rows[2]["Id"]);
-                Assert.Equal("Val4", dt.Rows[2]["Value"]);
+                    // バッチ更新でも、失敗した行だけにエラーが設定され、成功した行は確定されること。
+                    Assert.Equal(2, rowsAffected);
+                    AssertRowSucceeded(dt.Rows[0]);
+                    AssertRowFailed(dt.Rows[1]);
+                    AssertRowSucceeded(dt.Rows[2]);
+                }
+                using (var ds = db.ExecuteDataSet(CommandType.Text, $"SELECT * FROM {tableName} ORDER BY Id"))
+                {
+                    var dt = ds.Tables[0];
 
-                dt.Rows[0]["Value"] = "1234567890";
-                dt.Rows[1]["Value"] = "12345678901";
-                dt.Rows[2]["Value"] = "1234567890";
-                Assert.Throws<SqlException>(() => db.UpdateDataSet(ds, "Table", insertCommand, updateCommand, deleteCommand, UpdateBehavior.Transactional, batchSize));
-            }
-            using (var ds = db.ExecuteDataSet(CommandType.Text, $"SELECT * FROM {tableName} ORDER BY Id"))
-            {
-                var dt = ds.Tables[0];
-
-                Assert.Equal("Val1", dt.Rows[0]["Value"]);
-                Assert.Equal("Val2Update", dt.Rows[1]["Value"]);
-                Assert.Equal("Val4", dt.Rows[2]["Value"]);
-            }
-        }
-
-        [Theory]
-        [InlineData(0)]
-        [InlineData(1)]
-        [InlineData(2)]
-        [InlineData(10)]
-        [InlineData(50)]
-        [InlineData(100)]
-        public void UpdateDataSet2Continue(int batchSize)
-        {
-            var db = new Database(ConnectionString, SqlClientFactory.Instance);
-            string tableName = "UpdateTest2Continue";
-            PrepareUpdateTest(tableName, out var insertCommand, out var updateCommand, out var deleteCommand);
-            using (var ds = db.ExecuteDataSet(CommandType.Text, $"SELECT * FROM {tableName} ORDER BY Id"))
-            {
-                var dt = ds.Tables[0];
-
-                dt.Rows[1]["Value"] = "Val2Update";
-                dt.Rows[2].Delete();
-
-                var newrow = dt.NewRow();
-                newrow["Id"] = 4;
-                newrow["Value"] = "Val4";
-                dt.Rows.Add(newrow);
-
-                db.UpdateDataSet(ds, "Table", insertCommand, updateCommand, deleteCommand, UpdateBehavior.Continue, batchSize);
-            }
-            using (var ds = db.ExecuteDataSet(CommandType.Text, $"SELECT * FROM {tableName} ORDER BY Id"))
-            {
-                var dt = ds.Tables[0];
-
-                Assert.Equal(3, dt.Rows.Count);
-
-                Assert.Equal("Val2Update", dt.Rows[1]["Value"]);
-                Assert.Equal(4, dt.Rows[2]["Id"]);
-                Assert.Equal("Val4", dt.Rows[2]["Value"]);
-
-                dt.Rows[0]["Value"] = "1234567890";
-                dt.Rows[1]["Value"] = "12345678901";
-                dt.Rows[2]["Value"] = "1234567890";
-                int rowsAffected = db.UpdateDataSet(ds, "Table", insertCommand, updateCommand, deleteCommand, UpdateBehavior.Continue, batchSize);
-
-                // バッチ更新でも、失敗した行だけにエラーが設定され、成功した行は確定されること。
-                Assert.Equal(2, rowsAffected);
-                AssertRowSucceeded(dt.Rows[0]);
-                AssertRowFailed(dt.Rows[1]);
-                AssertRowSucceeded(dt.Rows[2]);
-            }
-            using (var ds = db.ExecuteDataSet(CommandType.Text, $"SELECT * FROM {tableName} ORDER BY Id"))
-            {
-                var dt = ds.Tables[0];
-
-                Assert.Equal("1234567890", dt.Rows[0]["Value"]);
-                Assert.Equal("Val2Update", dt.Rows[1]["Value"]);
-                Assert.Equal("1234567890", dt.Rows[2]["Value"]);
-            }
-        }
+                    Assert.Equal("1234567890", dt.Rows[0]["Value"]);
+                    Assert.Equal("Val2Update", dt.Rows[1]["Value"]);
+                    Assert.Equal("1234567890", dt.Rows[2]["Value"]);
+                }
+            });
 
         [Fact]
         public void UpdateDataSetContinueMultipleErrors()
@@ -461,64 +463,59 @@ namespace DAABLike.Tests
             }
         }
 
-        [Theory]
-        [InlineData(0)]
-        [InlineData(1)]
-        [InlineData(2)]
-        [InlineData(10)]
-        [InlineData(50)]
-        [InlineData(100)]
-        public void UpdateDataSet4(int batchSize)
-        {
-            var db = new Database(ConnectionString, SqlClientFactory.Instance);
-            string tableName = "UpdateTest4";
-            PrepareUpdateTest(tableName, out var insertCommand, out var updateCommand, out var deleteCommand);
-            using (var ds = db.ExecuteDataSet(CommandType.Text, $"SELECT * FROM {tableName} ORDER BY Id"))
+        [Fact]
+        public void UpdateDataSet4()
+            => RunForEachBatchSize(batchSize =>
             {
-                var dt = ds.Tables[0];
+                var db = new Database(ConnectionString, SqlClientFactory.Instance);
+                string tableName = "UpdateTest4";
+                PrepareUpdateTest(tableName, out var insertCommand, out var updateCommand, out var deleteCommand);
+                using (var ds = db.ExecuteDataSet(CommandType.Text, $"SELECT * FROM {tableName} ORDER BY Id"))
+                {
+                    var dt = ds.Tables[0];
 
-                dt.Rows[1]["Value"] = "Val2Update";
-                dt.Rows[2].Delete();
+                    dt.Rows[1]["Value"] = "Val2Update";
+                    dt.Rows[2].Delete();
 
-                var newrow = dt.NewRow();
-                newrow["Id"] = 4;
-                newrow["Value"] = "Val4";
-                dt.Rows.Add(newrow);
+                    var newrow = dt.NewRow();
+                    newrow["Id"] = 4;
+                    newrow["Value"] = "Val4";
+                    dt.Rows.Add(newrow);
 
-                using var connection = db.CreateConnection();
-                connection.Open();
-                using var trans = connection.BeginTransaction();
-                db.UpdateDataSet(ds, "Table", insertCommand, updateCommand, deleteCommand, trans, batchSize);
-                trans.Commit();
-            }
-            using (var ds = db.ExecuteDataSet(CommandType.Text, $"SELECT * FROM {tableName} ORDER BY Id"))
-            {
-                var dt = ds.Tables[0];
+                    using var connection = db.CreateConnection();
+                    connection.Open();
+                    using var trans = connection.BeginTransaction();
+                    db.UpdateDataSet(ds, "Table", insertCommand, updateCommand, deleteCommand, trans, batchSize);
+                    trans.Commit();
+                }
+                using (var ds = db.ExecuteDataSet(CommandType.Text, $"SELECT * FROM {tableName} ORDER BY Id"))
+                {
+                    var dt = ds.Tables[0];
 
-                Assert.Equal(3, dt.Rows.Count);
+                    Assert.Equal(3, dt.Rows.Count);
 
-                Assert.Equal("Val2Update", dt.Rows[1]["Value"]);
-                Assert.Equal(4, dt.Rows[2]["Id"]);
-                Assert.Equal("Val4", dt.Rows[2]["Value"]);
+                    Assert.Equal("Val2Update", dt.Rows[1]["Value"]);
+                    Assert.Equal(4, dt.Rows[2]["Id"]);
+                    Assert.Equal("Val4", dt.Rows[2]["Value"]);
 
-                dt.Rows[0]["Value"] = "1234567890";
-                dt.Rows[1]["Value"] = "12345678901";
-                dt.Rows[2]["Value"] = "1234567890";
+                    dt.Rows[0]["Value"] = "1234567890";
+                    dt.Rows[1]["Value"] = "12345678901";
+                    dt.Rows[2]["Value"] = "1234567890";
 
-                using var connection = db.CreateConnection();
-                connection.Open();
-                using var trans = connection.BeginTransaction();
-                Assert.Throws<SqlException>(() => db.UpdateDataSet(ds, "Table", insertCommand, updateCommand, deleteCommand, trans, batchSize));
-            }
-            using (var ds = db.ExecuteDataSet(CommandType.Text, $"SELECT * FROM {tableName} ORDER BY Id"))
-            {
-                var dt = ds.Tables[0];
+                    using var connection = db.CreateConnection();
+                    connection.Open();
+                    using var trans = connection.BeginTransaction();
+                    Assert.Throws<SqlException>(() => db.UpdateDataSet(ds, "Table", insertCommand, updateCommand, deleteCommand, trans, batchSize));
+                }
+                using (var ds = db.ExecuteDataSet(CommandType.Text, $"SELECT * FROM {tableName} ORDER BY Id"))
+                {
+                    var dt = ds.Tables[0];
 
-                Assert.Equal("Val1", dt.Rows[0]["Value"]);
-                Assert.Equal("Val2Update", dt.Rows[1]["Value"]);
-                Assert.Equal("Val4", dt.Rows[2]["Value"]);
-            }
-        }
+                    Assert.Equal("Val1", dt.Rows[0]["Value"]);
+                    Assert.Equal("Val2Update", dt.Rows[1]["Value"]);
+                    Assert.Equal("Val4", dt.Rows[2]["Value"]);
+                }
+            });
 
         [Fact]
         public void UpdateDataSetException()
