@@ -12,7 +12,7 @@
 
   <PropertyGroup>
     <PackageId>DAABLike</PackageId>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Authors>ysmgthntt</Authors>
     <Copyright>© 2026 ysmgthntt</Copyright>
     <Description>A DAAB-style data access library for .NET and .NET Framework, providing a familiar API for executing database commands, managing transactions, and working with DataSet objects.</Description>
@@ -32,6 +32,11 @@ Changes:
 Fixes:
 - Fixed various bugs and improved overall robustness, including connection handling, parameter caching, and thread safety.
     </PackageReleaseNotes>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <EnablePackageValidation>true</EnablePackageValidation>
+    <PackageValidationBaselineVersion>1.0.0</PackageValidationBaselineVersion>
   </PropertyGroup>
 
   <ItemGroup>
