@@ -265,7 +265,21 @@ namespace DAABLike.Tests
         public void SupportsParameterDiscovery_NonCommandParameter()
         {
             // DbCommand からキャストできないため、例外にならずに未対応と判定される。
-            var db = new Database("test", new NonCommandDeriveParametersFactory());
+            var db = new Database("test", new CommandBuilderFactory<NonCommandDeriveParametersCommandBuilder>());
+            Assert.False(db.SupportsParameterDiscovery);
+        }
+
+        [Fact]
+        public void SupportsParameterDiscovery_NoDeriveParameters()
+        {
+            var db = new Database("test", new CommandBuilderFactory<NoDeriveParametersCommandBuilder>());
+            Assert.False(db.SupportsParameterDiscovery);
+        }
+
+        [Fact]
+        public void SupportsParameterDiscovery_TwoParameters()
+        {
+            var db = new Database("test", new CommandBuilderFactory<TwoParametersDeriveParametersCommandBuilder>());
             Assert.False(db.SupportsParameterDiscovery);
         }
 
@@ -287,21 +301,40 @@ namespace DAABLike.Tests
         {
         }
 
-        // DeriveParameters が DbCommand ではない型を受け取る（パラメーター探索に対応しない）プロバイダー。
-        private sealed class NonCommandDeriveParametersFactory : DbProviderFactory
+        // 指定した CommandBuilder だけを提供するプロバイダー。
+        private sealed class CommandBuilderFactory<TCommandBuilder> : DbProviderFactory
+            where TCommandBuilder : DbCommandBuilder, new()
         {
-            public override DbCommandBuilder CreateCommandBuilder() => new NonCommandDeriveParametersCommandBuilder();
+            public override DbCommandBuilder CreateCommandBuilder() => new TCommandBuilder();
         }
 
-        private sealed class NonCommandDeriveParametersCommandBuilder : DbCommandBuilder
+        // DeriveParameters 以外の抽象メンバーを実装した CommandBuilder。
+        private abstract class FakeCommandBuilder : DbCommandBuilder
         {
-            public static void DeriveParameters(string commandText) => throw new InvalidOperationException(commandText);
-
             protected override void ApplyParameterInfo(DbParameter parameter, DataRow row, StatementType statementType, bool whereClause) { }
             protected override string GetParameterName(int parameterOrdinal) => "@p" + parameterOrdinal;
             protected override string GetParameterName(string parameterName) => "@" + parameterName;
             protected override string GetParameterPlaceholder(int parameterOrdinal) => "@p" + parameterOrdinal;
             protected override void SetRowUpdatingHandler(DbDataAdapter adapter) { }
+        }
+
+        // 以下はいずれも、パラメーター探索に対応しないと判定される CommandBuilder。
+
+        // DeriveParameters が DbCommand ではない型を受け取る。
+        private sealed class NonCommandDeriveParametersCommandBuilder : FakeCommandBuilder
+        {
+            public static void DeriveParameters(string commandText) => throw new InvalidOperationException(commandText);
+        }
+
+        // DeriveParameters がない。
+        private sealed class NoDeriveParametersCommandBuilder : FakeCommandBuilder
+        {
+        }
+
+        // DeriveParameters が引数を 2 つ受け取る。
+        private sealed class TwoParametersDeriveParametersCommandBuilder : FakeCommandBuilder
+        {
+            public static void DeriveParameters(DbCommand command, bool option) => throw new InvalidOperationException(command.CommandText);
         }
 
         [Fact]

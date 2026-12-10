@@ -518,6 +518,57 @@ namespace DAABLike.Tests
             });
 
         [Fact]
+        public void UpdateDataSetWithNullCommands()
+        {
+            var db = new Database(ConnectionString, SqlClientFactory.Instance);
+            string tableName = "UpdateTestWithNullCommands";
+            PrepareUpdateTest(tableName, out var insertCommand, out var updateCommand, out _);
+            using var connection = db.CreateConnection();
+            connection.Open();
+
+            // 使わないコマンド（insert / delete）に null を渡しても更新できること。
+            void Update(string value, Action<DataSet> update)
+            {
+                using var ds = db.ExecuteDataSet(CommandType.Text, $"SELECT * FROM {tableName} ORDER BY Id");
+                ds.Tables[0].Rows[0]["Value"] = value;
+                update(ds);
+                Assert.Equal(value, db.ExecuteScalar(CommandType.Text, $"SELECT Value FROM {tableName} WHERE Id = 1"));
+            }
+
+            // 1
+            Update("Standard", ds => db.UpdateDataSet(ds, "Table", null, updateCommand, null, UpdateBehavior.Standard));
+            Update("Trans", ds => db.UpdateDataSet(ds, "Table", null, updateCommand, null, UpdateBehavior.Transactional));
+            // 2
+            Update("Batch", ds => db.UpdateDataSet(ds, "Table", null, updateCommand, null, UpdateBehavior.Standard, 10));
+            // 3
+            Update("Arg", ds =>
+            {
+                using var trans = connection.BeginTransaction();
+                db.UpdateDataSet(ds, "Table", null, updateCommand, null, trans);
+                trans.Commit();
+            });
+            // 4
+            Update("ArgBatch", ds =>
+            {
+                using var trans = connection.BeginTransaction();
+                db.UpdateDataSet(ds, "Table", null, updateCommand, null, trans, 10);
+                trans.Commit();
+            });
+
+            // update に null を渡し、insert だけを使う。
+            using (var ds = db.ExecuteDataSet(CommandType.Text, $"SELECT * FROM {tableName} ORDER BY Id"))
+            {
+                var newrow = ds.Tables[0].NewRow();
+                newrow["Id"] = 4;
+                newrow["Value"] = "Val4";
+                ds.Tables[0].Rows.Add(newrow);
+                // 2
+                db.UpdateDataSet(ds, "Table", insertCommand, null, null, UpdateBehavior.Standard, 10);
+            }
+            Assert.Equal("Val4", db.ExecuteScalar(CommandType.Text, $"SELECT Value FROM {tableName} WHERE Id = 4"));
+        }
+
+        [Fact]
         public void UpdateDataSetException()
         {
             var db = new Database(ConnectionString, SqlClientFactory.Instance);

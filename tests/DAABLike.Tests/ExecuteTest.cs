@@ -581,6 +581,22 @@ namespace DAABLike.Tests
         }
 
         [Fact]
+        public void ExecuteNonQueryDisposesConnectionOnOpenError()
+        {
+            // 存在しないデータベースを指定して、接続を開くときに失敗させる。
+            var connectionString = new SqlConnectionStringBuilder(ConnectionString) { InitialCatalog = "NotExistsDatabase" }.ConnectionString;
+            bool disposed = false;
+            var factory = new ConnectionRecordingFactory
+            {
+                ConnectionCreated = connection => connection.Disposed += (_, _) => disposed = true,
+            };
+            var db = new Database(connectionString, factory);
+            Assert.Throws<SqlException>(() => db.ExecuteNonQuery(CommandType.Text, "SELECT 1"));
+            Assert.Equal(1, factory.CreatedConnectionCount);
+            Assert.True(disposed);
+        }
+
+        [Fact]
         public void ExecuteReaderException()
         {
             var db = new Database(ConnectionString, SqlClientFactory.Instance);
