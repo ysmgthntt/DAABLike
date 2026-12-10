@@ -93,7 +93,18 @@ using (var reader = db.ExecuteReader(command))
 }
 ```
 
-See the API documentation and examples for more details.
+### Asynchronous Operations
+
+Asynchronous versions of the execution methods are available on all target frameworks except .NET Framework 3.5: `ExecuteNonQueryAsync`, `ExecuteReaderAsync`, and `ExecuteScalarAsync`.
+
+```csharp
+using (var command = db.GetSqlStringCommand("SELECT COUNT(*) FROM Users"))
+{
+    var count = await db.ExecuteScalarAsync(command, cancellationToken);
+}
+```
+
+All public APIs are documented with XML documentation comments, which are available through IntelliSense in your IDE.
 
 ## Working with Multiple Databases
 
@@ -143,6 +154,16 @@ var reportingDb = factory.Create("Reporting");
 ```
 
 The builder allows you to register multiple database configurations and select them by name when creating `Database` instances.
+
+To use `DatabaseFactory.CreateDatabase()` on .NET, register the built factory with `DatabaseFactory.SetDatabaseProviderFactory()` once at application startup.
+Without this registration, `DatabaseFactory.CreateDatabase()` throws an `InvalidOperationException` on .NET, because there is no `app.config` to read the connection strings from.
+
+```csharp
+DatabaseFactory.SetDatabaseProviderFactory(factory);
+
+var defaultDb = DatabaseFactory.CreateDatabase();
+var reportingDb = DatabaseFactory.CreateDatabase("Reporting");
+```
 
 ## Supported Frameworks
 
